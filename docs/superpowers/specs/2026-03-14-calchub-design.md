@@ -701,6 +701,6 @@ Git push to `main` → Vercel auto-deploys. No custom CI/CD needed initially.
 ### Risks
 1. **Content quality** — 300-500 words per calculator × 25 = 7,500-12,500 words of content to write. Can be AI-assisted but needs human review.
 2. **AdSense rejection** — If content is too thin or formulaic, Google may reject. Mitigation: ensure each calculator's content is unique and genuinely helpful. Privacy policy and cookie consent must be live before applying.
-3. **MDX build times** — 50+ MDX files may slow builds. Mitigation: use `@next/mdx` Rust compiler, Next.js incremental builds. Expected ~1-2 min for 50 pages.
+3. **MDX build times** — 50+ MDX files may slow builds. Mitigation: Next.js incremental builds, `@next/mdx` with remark/rehype pipeline. Expected ~1-2 min for 50 pages.
 4. **MDX component registration** — Forgetting to register a new component in `mdx-components.tsx` causes silent rendering failures. Mitigation: keep the registry file small and well-commented; add a build-time check if needed.
 5. **A11y compliance** — Custom slider and radio pill components are high-risk for keyboard/screen reader failures. Mitigation: implement ARIA from the start per Section 11, test with keyboard navigation during development.
