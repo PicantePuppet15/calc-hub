@@ -1,26 +1,56 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@theme {
+  --color-bg-primary: #0d0d14;
+  --color-bg-surface: #12121e;
+  --color-bg-elevated: #1a1a2a;
+  --color-bg-input: #0d2240;
+  --color-border: #2a2a3a;
+  --color-border-active: #3a7bd5;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-text-primary: #f0f0f0;
+  --color-text-body: #aaaaaa;
+  --color-text-secondary: #808080;
+  --color-text-dim: #888888;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-accent: #3a7bd5;
+  --color-accent-hover: #5a9bf5;
+  --color-accent-result: #7ab8f5;
+  --color-error: #e8a080;
+  --color-success: #a0d0a0;
+
+  --color-cat-finance: #a0d0a0;
+  --color-cat-health: #d0a0a0;
+  --color-cat-math: #a0a0d0;
+  --color-cat-date: #d0d0a0;
+  --color-cat-lifestyle: #a0c0d0;
+
+  --radius-card: 8px;
+  --radius-input: 6px;
+  --radius-pill: 16px;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-bg-primary);
+  color: var(--color-text-body);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 0;
+  padding: 8px 16px;
+  background: var(--color-accent);
+  color: white;
+  z-index: 100;
+  transition: top 0.2s;
+}
+.skip-link:focus {
+  top: 0;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
