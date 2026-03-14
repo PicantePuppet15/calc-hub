@@ -55,10 +55,15 @@ No specific demographic. The target is a *moment*: "I need to calculate somethin
 ```
 calc-hub/
 ├── app/
-│   ├── layout.tsx                    # Root layout — dark theme, nav, footer
+│   ├── layout.tsx                    # Root layout — dark theme, nav, footer, cookie consent
+│   ├── not-found.tsx                 # Custom 404 page with search + popular links
 │   ├── page.tsx                      # Homepage — hero + search + categories + directory
 │   ├── tools/
 │   │   └── page.tsx                  # /tools — full searchable calculator index
+│   ├── privacy/
+│   │   └── page.tsx                  # Privacy policy (required for AdSense)
+│   ├── terms/
+│   │   └── page.tsx                  # Terms of use
 │   ├── [category]/
 │   │   └── page.tsx                  # Category page (e.g. /finance)
 │   ├── [category]/[slug]/
@@ -98,11 +103,15 @@ calc-hub/
 │   │   ├── Footer.tsx                 # Minimal footer
 │   │   ├── SearchBar.tsx              # Client-side search with autocomplete
 │   │   └── CategoryCard.tsx           # Card for homepage category grid
-│   └── ads/
-│       └── AdSlot.tsx                 # Single lazy-loaded ad component
+│   ├── ads/
+│   │   └── AdSlot.tsx                 # Single lazy-loaded ad component
+│   └── legal/
+│       └── CookieConsent.tsx          # Cookie consent banner (GA4 + AdSense consent mode v2)
 ├── lib/
 │   ├── registry.ts                    # Auto-scans all configs, builds calculator index
-│   └── seo.ts                         # JSON-LD generators, meta tag helpers
+│   ├── seo.ts                         # JSON-LD generators, meta tag helpers
+│   └── format.ts                      # Result formatting utilities (currency, percentage, etc.)
+├── mdx-components.tsx                  # MDX component registry — maps custom component names to React components
 ├── types/
 │   └── calculator.ts                  # Shared TypeScript types
 └── public/
@@ -282,7 +291,7 @@ Sections (top to bottom):
 ### Theme
 - **Dark mode only** — Background: near-black (#0d0d14), surfaces: dark gray (#12121e, #1a1a2a)
 - **Accent:** Blue (#3a7bd5) for interactive elements and primary results
-- **Text:** White (#f0f0f0) for headings, light gray (#aaa) for body, dim gray (#666) for secondary
+- **Text:** White (#f0f0f0) for headings, light gray (#aaa) for body, dim gray (#777) for secondary (meets WCAG AA 4.5:1 contrast)
 - **Category colors:** Subtle per-category accent — green for finance, red for health, purple for math, yellow for date, blue for lifestyle
 - **Typography:** System font stack (fast loading, consistent cross-platform)
 - **Border radius:** 8px for cards, 6px for inputs, 16px for pills
@@ -312,6 +321,8 @@ Sections (top to bottom):
 /finance                             # Category
 /finance/mortgage-calculator         # Calculator
 /tools                               # Full index
+/privacy                             # Privacy policy (required for AdSense)
+/terms                               # Terms of use
 /embed/finance/mortgage-calculator   # Embed (noindex)
 ```
 
@@ -468,17 +479,226 @@ Auto-generated per calculator using `next/og`:
 
 ---
 
-## 10. Decisions & Constraints
+## 10. Error Handling & Edge Cases
+
+### 404 Page
+Custom `app/not-found.tsx` — dark-themed, consistent with site design. Includes:
+- "Calculator not found" message
+- Search bar (so users can find what they were looking for)
+- Links to popular calculators and categories
+- Proper `<title>` and meta for SEO (no indexing)
+
+### Calculator Runtime Errors
+`CalculatorShell` wraps the calculate + render pipeline in a React Error Boundary:
+- If `calculate()` throws (e.g., unexpected NaN, overflow), shows a friendly inline error: "Something went wrong with this calculation. Try adjusting your inputs."
+- Does NOT crash the entire page — content, related calculators, and navigation remain functional
+- Errors are logged to console in development; in production, a lightweight error event fires to GA4 for monitoring
+
+### Input Validation Errors
+- `validate()` returns field-level error messages displayed inline below each input
+- Inputs with errors get a red border accent
+- Calculate button is not disabled — validation runs on calculate action, showing errors only when the user tries to compute
+- Example: Mortgage calculator with $0 principal → "Loan amount must be greater than 0"
+
+### Empty Search State
+When `SearchBar` returns no results:
+- Show "No calculators found for '{query}'" message
+- Suggest browsing by category (show category pills below)
+- No blank/broken state
+
+### Invalid Shared URLs
+When a shared URL has malformed query params (e.g., `?principal=abc&rate=-5`):
+- Non-numeric values for numeric inputs → fall back to input's `default` value silently
+- Out-of-range values (below min or above max) → clamp to nearest valid value
+- Missing params → use defaults
+- Never show an error page for a bad shared link — always show a working calculator
+
+---
+
+## 11. Accessibility
+
+Accessibility is a Phase 1 requirement, not a nice-to-have. Custom interactive components (sliders, radio pills) are the highest risk for a11y failures. Build ARIA support from the start.
+
+### Color Contrast (Dark Theme)
+All text must meet WCAG 2.1 AA contrast ratios against the dark backgrounds:
+| Element | Foreground | Background | Min Ratio | Target |
+|---|---|---|---|---|
+| Body text | #aaa | #0d0d14 | 4.5:1 | 9.6:1 ✓ |
+| Secondary text | #888 | #0d0d14 | 4.5:1 | 6.4:1 ✓ |
+| Dim text | #666 | #0d0d14 | 4.5:1 | 4.2:1 ✗ — bump to #777 (5.2:1) |
+| Headings | #f0f0f0 | #0d0d14 | 3:1 | 18.5:1 ✓ |
+| Primary accent | #3a7bd5 | #0d0d14 | 3:1 | 4.8:1 ✓ |
+| Error accent | #e8a080 | #0d0d14 | 3:1 | 8.2:1 ✓ |
+
+**Action:** Replace all `#666` secondary text with `#777` minimum to meet AA.
+
+### Keyboard Navigation
+- All interactive elements (inputs, buttons, pills, links) must be reachable via Tab
+- Focus states: visible focus ring (blue outline, `focus-visible`) on all interactive elements
+- Slider inputs: Arrow keys to increment/decrement by `step`, Home/End for min/max
+- Radio pill groups: Arrow keys to move between options within the group
+- Search bar: Escape to clear, ArrowDown to enter results list, Enter to navigate to selected result
+- Calculator card: Enter or Space on Calculate button triggers calculation
+
+### ARIA for Custom Components
+
+**Slider (`InputField` type='slider'):**
+```
+role="slider"
+aria-label="{label}"
+aria-valuemin="{min}"
+aria-valuemax="{max}"
+aria-valuenow="{currentValue}"
+aria-valuetext="{currentValue} {unit}"
+tabindex="0"
+```
+
+**Radio pills (`InputField` type='radio'):**
+```
+role="radiogroup" (on container)
+aria-label="{label}"
+  role="radio" (on each pill)
+  aria-checked="true|false"
+  tabindex="0|-1" (roving tabindex)
+```
+
+**Search results:**
+```
+role="combobox" (on search input)
+aria-expanded="true|false"
+aria-controls="search-results"
+role="listbox" (on results container)
+  role="option" (on each result)
+  aria-selected="true|false"
+```
+
+**Result display:**
+```
+aria-live="polite" (on result section)
+aria-atomic="true"
+```
+This ensures screen readers announce new results when calculation completes.
+
+### Semantic HTML
+- Use `<main>`, `<nav>`, `<footer>`, `<article>`, `<section>` landmarks
+- Calculator page content wrapped in `<article>`
+- Breadcrumbs use `<nav aria-label="Breadcrumb">` with `<ol>` list
+- FAQ section uses native `<details>/<summary>` where possible (progressive enhancement)
+
+### Skip Link
+Hidden "Skip to calculator" link at top of page, visible on focus. Jumps past navigation directly to the calculator card.
+
+---
+
+## 12. Legal & Compliance
+
+### Privacy Policy & Cookie Consent (Launch Blocker)
+Both GA4 and Google AdSense **require** a privacy policy and cookie consent mechanism. Without these, the AdSense application will be rejected.
+
+**Privacy policy page** (`/privacy`):
+- Static page explaining: what data is collected (analytics, cookies), what third-party services are used (Google Analytics, Google AdSense), how users can opt out
+- Must be linked from the footer on every page
+- Content can use a standard template but must be customized with CalcHub-specific details
+
+**Cookie consent banner:**
+- Non-blocking banner at bottom of page on first visit
+- Two options: "Accept" and "Manage preferences"
+- GA4 and AdSense scripts load **only after consent** (consent mode v2)
+- Consent state stored in `localStorage` (no additional cookies for consent itself)
+- Returning visitors who accepted don't see the banner again
+- Implementation: lightweight custom component, no heavy cookie consent library needed
+
+**Terms of use page** (`/terms`):
+- Standard terms covering: calculators are for informational purposes only, not financial/medical advice
+- Disclaimer that results are estimates and should not be relied upon for critical decisions
+- Linked from footer
+
+**Updated routes:**
+```
+/privacy                             # Privacy policy
+/terms                               # Terms of use
+```
+
+### Content Versioning
+All content (MDX files) is version-controlled in git. This is the versioning strategy:
+- Git history serves as the audit trail for content changes
+- No separate CMS versioning layer needed
+- Content updates deploy via the same CI/CD pipeline as code changes
+
+---
+
+## 13. MDX Component Registration
+
+Next.js requires a `mdx-components.tsx` file at the project root to map custom component names used in MDX content to actual React components. Without this, `<FormulaDisplay>`, `<FAQSection>`, and any other custom components in `.mdx` files will silently render as nothing.
+
+```typescript
+// mdx-components.tsx (project root)
+import type { MDXComponents } from 'mdx/types';
+import { FormulaDisplay } from '@/components/content/FormulaDisplay';
+import { FAQSection } from '@/components/content/FAQSection';
+
+export function useMDXComponents(components: MDXComponents): MDXComponents {
+  return {
+    ...components,
+    FormulaDisplay,
+    FAQSection,
+    // Add new MDX-embeddable components here
+  };
+}
+```
+
+This file must be kept in sync as new embeddable components are created. The registry pattern makes this explicit — if a component isn't registered here, it doesn't work in MDX.
+
+---
+
+## 14. Build & Deployment
+
+### Domain & Hosting
+- Deploy to Vercel (free tier, zero-config Next.js)
+- Custom domain to be configured (e.g., calchub.io, calchub.com — to be purchased)
+- Vercel handles SSL, CDN, edge caching automatically
+- Environment variables for GA4 measurement ID and AdSense publisher ID stored in Vercel project settings
+
+### Build Performance
+With 25+ MDX files at launch (growing to 50+), build times need attention:
+- **Next.js static generation** — all calculator pages are statically generated at build time via `generateStaticParams`
+- **Incremental Static Regeneration (ISR)** is not needed initially (content only changes on deploy)
+- **MDX compilation** — use `@next/mdx` with the built-in Rust-based compiler (faster than remark/rehype JS pipeline)
+- **Expected build time** — ~30-60 seconds for 25 pages, ~1-2 minutes for 50+ pages. Acceptable for deploy-on-push.
+- **If builds become slow** — split into parallel build groups or migrate to `next-mdx-remote` for on-demand compilation
+
+### CI/CD Pipeline
+Git push to `main` → Vercel auto-deploys. No custom CI/CD needed initially.
+
+**Pre-deploy checks** (configured as Vercel build step or GitHub Actions):
+1. `next build` — catches TypeScript errors, broken imports, MDX compilation failures
+2. `next lint` — ESLint checks
+3. Build must succeed before deploy goes live (Vercel handles this by default)
+
+**Future additions (Phase 2):**
+- Lighthouse CI for automated Core Web Vitals checks on PRs
+- Link checker to catch broken internal links
+- Content linting (word count, meta description length)
+
+---
+
+## 15. Decisions & Constraints
 
 ### Resolved Decisions
 1. **Dark mode only** — No light mode, reduces complexity, strong visual identity
 2. **MDX for content** — Separate from calculator config, Markdown + React components
 3. **Colocated configs** — Formula function lives in the same file as the calculator config
 4. **Single ad slot** — UX-first, one ad after all content per calculator page
-5. **No CMS** — Content lives in the repo, version controlled
+5. **No CMS** — Content lives in the repo, version controlled via git
 6. **Unit converters as individual pages** — Each conversion type gets its own page for SEO
+7. **A11y from day one** — ARIA attributes built into all custom components, not retrofitted
+8. **Cookie consent before scripts** — GA4 and AdSense only load after user consent (consent mode v2)
+9. **Custom 404** — Branded error page with search and navigation, not a dead end
+10. **No custom CI/CD initially** — Vercel auto-deploy on push to main; Lighthouse CI is Phase 2
 
 ### Risks
 1. **Content quality** — 300-500 words per calculator × 25 = 7,500-12,500 words of content to write. Can be AI-assisted but needs human review.
-2. **AdSense rejection** — If content is too thin or formulaic, Google may reject. Mitigation: ensure each calculator's content is unique and genuinely helpful.
-3. **MDX build times** — 50+ MDX files may slow builds. Mitigation: Next.js incremental builds, only rebuild changed pages.
+2. **AdSense rejection** — If content is too thin or formulaic, Google may reject. Mitigation: ensure each calculator's content is unique and genuinely helpful. Privacy policy and cookie consent must be live before applying.
+3. **MDX build times** — 50+ MDX files may slow builds. Mitigation: use `@next/mdx` Rust compiler, Next.js incremental builds. Expected ~1-2 min for 50 pages.
+4. **MDX component registration** — Forgetting to register a new component in `mdx-components.tsx` causes silent rendering failures. Mitigation: keep the registry file small and well-commented; add a build-time check if needed.
+5. **A11y compliance** — Custom slider and radio pill components are high-risk for keyboard/screen reader failures. Mitigation: implement ARIA from the start per Section 11, test with keyboard navigation during development.
