@@ -678,9 +678,10 @@ With 25+ MDX files at launch (growing to 50+), build times need attention:
 Git push to `main` → Vercel auto-deploys. No custom CI/CD needed initially.
 
 **Pre-deploy checks** (configured as Vercel build step or GitHub Actions):
-1. `next build` — catches TypeScript errors, broken imports, MDX compilation failures
+1. `pnpm audit --audit-level=high` — fails on known high/critical dependency vulnerabilities
 2. `next lint` — ESLint checks
-3. Build must succeed before deploy goes live (Vercel handles this by default)
+3. `next build` — catches TypeScript errors, broken imports, MDX compilation failures
+4. Build must succeed before deploy goes live (Vercel handles this by default)
 
 **PR preview deploys:** Vercel automatically creates preview deployments for every PR. These are useful for reviewing content changes and visual regressions before merging to main.
 
@@ -733,6 +734,7 @@ Content-Security-Policy:
 X-Content-Type-Options: nosniff
 X-Frame-Options: DENY
 Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
 ```
 
 **Headers applied to embed routes (`/embed/*`):**
@@ -746,9 +748,22 @@ Content-Security-Policy:
 
 X-Content-Type-Options: nosniff
 Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
 ```
 
+Both route groups include `Permissions-Policy` to explicitly disable browser features CalcHub doesn't use. This is a security signal and a portfolio quality signal — it shows intentional hardening, not just defaults.
+
 Embed routes get `frame-ancestors *` (permissive — the whole point is third-party iframing) and no `X-Frame-Options` header (since `DENY` would conflict). Embed routes do not load GA4 or AdSense, so Google domains are not whitelisted.
+
+### Subresource Integrity (SRI)
+
+CalcHub currently loads no external scripts from CDNs — all dependencies are bundled at build time. **Rule:** If any future change introduces a CDN-hosted script (e.g., a Fuse.js or Recharts CDN fallback), it must include an `integrity` attribute with a SHA-384 hash on the `<script>` tag. This prevents compromised CDN responses from executing in the user's browser.
+
+### Dependency Security
+
+The `package.json` dependency tree is a supply chain attack surface. Mitigations:
+- **`npm audit`** (or `pnpm audit`) runs as part of pre-deploy checks (add to the `build` script or CI step). Builds with known high/critical vulnerabilities should fail.
+- **Dependabot or Renovate** — enable automated dependency update PRs on the GitHub repo. This catches vulnerable transitive dependencies that `npm audit` flags. Low overhead: review and merge the PR, Vercel auto-deploys.
 
 ### Embed Route Sanitization
 
@@ -797,6 +812,8 @@ The site is fully static with no API routes or server functions. The only dynami
 **OG image generation:**
 - The `next/og` endpoint runs within Vercel's default execution timeout (acceptable for image generation)
 - The OG image template must **not** render unbounded strings. The `name` and `description` values from calculator configs are truncated to their specced character limits (`metaTitle` < 60 chars, `metaDescription` < 155 chars) before being passed to the image template. This prevents layout overflow and potential abuse via crafted URLs.
+- **Caching:** OG images are deterministic per calculator (same inputs always produce the same image). Set aggressive `Cache-Control` headers: `public, max-age=86400, s-maxage=2592000, stale-while-revalidate=86400` (CDN caches for 30 days, browser for 1 day). This prevents repeated compute for the same OG image and protects against someone hammering the endpoint with valid calculator URLs to burn function invocations.
+- **No additional rate limiting** beyond Vercel's defaults and caching. The caching layer makes this a non-issue in practice — after the first request per calculator, all subsequent hits are served from CDN cache.
 
 **Embed hotlinking:**
 - If free tier bandwidth limits become a concern due to third-party sites embedding calculators via iframe, the mitigation is to add `Referer` header checking in the embed route (allow only known referrers or open access with monitoring)
