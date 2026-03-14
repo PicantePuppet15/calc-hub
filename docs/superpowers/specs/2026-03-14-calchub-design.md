@@ -447,8 +447,8 @@ Auto-generated per calculator using `next/og`:
 10. Loan Calculator — high volume, high RPM
 
 ### Tier Distribution
-- Simple: 10 calculators
-- Medium: 13 calculators
+- Simple: 12 calculators (Salary to Hourly, ROI, BMI, Ideal Weight, Percentage, Fraction, Scientific Notation, Date Difference, Time Zone, Countdown, Kg to Lbs, Celsius to Fahrenheit)
+- Medium: 11 calculators (Mortgage, Loan, Tip, Savings Goal, Calorie, Body Fat, Macro, GPA, Standard Deviation, Age, Discount)
 - Complex: 2 calculators (Compound Interest, Credit Card Payoff)
 
 ---
