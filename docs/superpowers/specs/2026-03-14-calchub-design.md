@@ -291,7 +291,7 @@ Sections (top to bottom):
 ### Theme
 - **Dark mode only** — Background: near-black (#0d0d14), surfaces: dark gray (#12121e, #1a1a2a)
 - **Accent:** Blue (#3a7bd5) for interactive elements and primary results
-- **Text:** White (#f0f0f0) for headings, light gray (#aaa) for body, dim gray (#777) for secondary (meets WCAG AA 4.5:1 contrast)
+- **Text:** White (#f0f0f0) for headings, light gray (#aaa) for body, dim gray (#808080) for secondary (meets WCAG AA 4.5:1 contrast at ~4.9:1)
 - **Category colors:** Subtle per-category accent — green for finance, red for health, purple for math, yellow for date, blue for lifestyle
 - **Typography:** System font stack (fast loading, consistent cross-platform)
 - **Border radius:** 8px for cards, 6px for inputs, 16px for pills
@@ -492,7 +492,7 @@ Custom `app/not-found.tsx` — dark-themed, consistent with site design. Include
 `CalculatorShell` wraps the calculate + render pipeline in a React Error Boundary:
 - If `calculate()` throws (e.g., unexpected NaN, overflow), shows a friendly inline error: "Something went wrong with this calculation. Try adjusting your inputs."
 - Does NOT crash the entire page — content, related calculators, and navigation remain functional
-- Errors are logged to console in development; in production, a lightweight error event fires to GA4 for monitoring
+- Errors are logged to console in development; in production, a lightweight error event fires to GA4 for monitoring (if consent was given). For users who declined cookies, errors are silently dropped — this is an acceptable gap since calculator errors should be rare.
 
 ### Input Validation Errors
 - `validate()` returns field-level error messages displayed inline below each input
@@ -521,16 +521,16 @@ Accessibility is a Phase 1 requirement, not a nice-to-have. Custom interactive c
 
 ### Color Contrast (Dark Theme)
 All text must meet WCAG 2.1 AA contrast ratios against the dark backgrounds:
-| Element | Foreground | Background | Min Ratio | Target |
+| Element | Foreground | Background | Min Ratio | Actual |
 |---|---|---|---|---|
-| Body text | #aaa | #0d0d14 | 4.5:1 | 9.6:1 ✓ |
-| Secondary text | #888 | #0d0d14 | 4.5:1 | 6.4:1 ✓ |
-| Dim text | #666 | #0d0d14 | 4.5:1 | 4.2:1 ✗ — bump to #777 (5.2:1) |
-| Headings | #f0f0f0 | #0d0d14 | 3:1 | 18.5:1 ✓ |
-| Primary accent | #3a7bd5 | #0d0d14 | 3:1 | 4.8:1 ✓ |
-| Error accent | #e8a080 | #0d0d14 | 3:1 | 8.2:1 ✓ |
+| Body text | #aaa | #0d0d14 | 4.5:1 | ~8.3:1 ✓ |
+| Secondary text | #888 | #0d0d14 | 4.5:1 | ~5.5:1 ✓ |
+| Dim text | #808080 | #0d0d14 | 4.5:1 | ~4.9:1 ✓ |
+| Headings | #f0f0f0 | #0d0d14 | 3:1 | ~17.0:1 ✓ |
+| Primary accent | #3a7bd5 | #0d0d14 | 3:1 | ~4.6:1 ✓ |
+| Error accent | #e8a080 | #0d0d14 | 3:1 | ~9.0:1 ✓ |
 
-**Action:** Replace all `#666` secondary text with `#777` minimum to meet AA.
+**Action:** Use `#808080` (not `#666` or `#777`) as the minimum dim text color. `#777` only reaches ~4.3:1 which fails AA. `#808080` at ~4.9:1 gives comfortable margin.
 
 ### Keyboard Navigation
 - All interactive elements (inputs, buttons, pills, links) must be reachable via Tab
@@ -663,7 +663,7 @@ This file must be kept in sync as new embeddable components are created. The reg
 With 25+ MDX files at launch (growing to 50+), build times need attention:
 - **Next.js static generation** — all calculator pages are statically generated at build time via `generateStaticParams`
 - **Incremental Static Regeneration (ISR)** is not needed initially (content only changes on deploy)
-- **MDX compilation** — use `@next/mdx` with the built-in Rust-based compiler (faster than remark/rehype JS pipeline)
+- **MDX compilation** — use `@next/mdx` which processes MDX through remark/rehype pipeline. SWC (Rust) handles JS/TS transpilation but not MDX itself.
 - **Expected build time** — ~30-60 seconds for 25 pages, ~1-2 minutes for 50+ pages. Acceptable for deploy-on-push.
 - **If builds become slow** — split into parallel build groups or migrate to `next-mdx-remote` for on-demand compilation
 
@@ -674,6 +674,8 @@ Git push to `main` → Vercel auto-deploys. No custom CI/CD needed initially.
 1. `next build` — catches TypeScript errors, broken imports, MDX compilation failures
 2. `next lint` — ESLint checks
 3. Build must succeed before deploy goes live (Vercel handles this by default)
+
+**PR preview deploys:** Vercel automatically creates preview deployments for every PR. These are useful for reviewing content changes and visual regressions before merging to main.
 
 **Future additions (Phase 2):**
 - Lighthouse CI for automated Core Web Vitals checks on PRs
