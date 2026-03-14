@@ -678,7 +678,7 @@ With 25+ MDX files at launch (growing to 50+), build times need attention:
 Git push to `main` → Vercel auto-deploys. No custom CI/CD needed initially.
 
 **Pre-deploy checks** (configured as Vercel build step or GitHub Actions):
-1. `pnpm audit --audit-level=high` — fails on known high/critical dependency vulnerabilities
+1. `pnpm audit --audit-level=high` — fails on known high/critical dependency vulnerabilities (add `--production` flag to skip devDependencies and keep the audit step fast on large lockfiles)
 2. `next lint` — ESLint checks
 3. `next build` — catches TypeScript errors, broken imports, MDX compilation failures
 4. Build must succeed before deploy goes live (Vercel handles this by default)
@@ -726,7 +726,7 @@ CSP headers are configured in `next.config.ts` via the `headers()` config. The p
 Content-Security-Policy:
   default-src 'self';
   script-src 'self' *.google.com *.googletagmanager.com *.googlesyndication.com *.doubleclick.net;
-  style-src 'self' 'unsafe-inline';
+  style-src 'self' 'unsafe-inline';  # known trade-off: see note below
   img-src 'self' data: *.google.com *.googlesyndication.com *.doubleclick.net;
   frame-ancestors 'none';
   connect-src 'self' *.google-analytics.com *.googletagmanager.com;
@@ -742,7 +742,7 @@ Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 Content-Security-Policy:
   default-src 'self';
   script-src 'self';
-  style-src 'self' 'unsafe-inline';
+  style-src 'self' 'unsafe-inline';  # known trade-off: see note below
   img-src 'self' data:;
   frame-ancestors *;
 
@@ -754,6 +754,8 @@ Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 Both route groups include `Permissions-Policy` to explicitly disable browser features CalcHub doesn't use. This is a security signal and a portfolio quality signal — it shows intentional hardening, not just defaults.
 
 Embed routes get `frame-ancestors *` (permissive — the whole point is third-party iframing) and no `X-Frame-Options` header (since `DENY` would conflict). Embed routes do not load GA4 or AdSense, so Google domains are not whitelisted.
+
+**`'unsafe-inline'` in `style-src` — known trade-off:** Tailwind 4 compiles styles to a static stylesheet at build time, which means `'unsafe-inline'` could be replaced with a hash-based approach. This is deferred to Phase 2. The practical risk is low — an attacker would need another XSS vector before inline styles become exploitable — but it should be tightened once the Tailwind build output is stable. Mitigation path: extract the compiled CSS hash at build time and inject it into the CSP header via `next.config.ts`.
 
 ### Subresource Integrity (SRI)
 
