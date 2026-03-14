@@ -128,7 +128,7 @@ interface CalculatorInput {
   name: string;
   label: string;
   type: InputType;
-  default?: number | string;
+  default: number | string;      // required — sliders need an initial value, all inputs need a sane default
   min?: number;
   max?: number;
   step?: number;
@@ -145,9 +145,33 @@ interface CalculatorResult {
   color?: string;                // accent color for this result
 }
 
+// Medium/Complex tier data structures
+interface BreakdownColumn {
+  key: string;
+  label: string;
+  format: ResultFormat;
+}
+
+interface BreakdownRow {
+  [key: string]: number | string;
+}
+
+interface ChartDataPoint {
+  x: number | string;            // x-axis value (e.g. year, month)
+  y: number;                     // y-axis value (e.g. balance, amount)
+  label?: string;                // optional tooltip label
+}
+
+// Return type for calculate function — supports all three tiers
+interface CalculateResult {
+  values: Record<string, number | string>;   // simple tier: primary + secondary results
+  breakdown?: BreakdownRow[];                // medium tier: table rows
+  chartData?: ChartDataPoint[];              // complex tier: chart data points
+}
+
 interface CalculatorConfig {
   name: string;
-  slug: string;
+  slug: string;                              // must be globally unique across all categories
   category: string;
   tier: Tier;
   description: string;
@@ -156,23 +180,37 @@ interface CalculatorConfig {
   keywords: string[];
   inputs: CalculatorInput[];
   results: CalculatorResult[];
-  calculate: (inputs: Record<string, number | string>) => Record<string, number | string>;
-  relatedCalculators: string[];  // slugs
+  breakdownColumns?: BreakdownColumn[];      // medium/complex: defines table columns
+  chartConfig?: {                            // complex: chart display settings
+    xLabel: string;
+    yLabel: string;
+    yFormat: ResultFormat;
+  };
+  calculate: (inputs: Record<string, number | string>) => CalculateResult;
+  validate?: (inputs: Record<string, number | string>) => Record<string, string> | null;  // returns field → error message map, or null if valid
+  relatedCalculators: string[];              // slugs (globally unique, no category prefix needed)
 }
 ```
+
+**Input validation:** Each config may export an optional `validate` function. It receives the current inputs and returns either `null` (all valid) or a `Record<string, string>` mapping field names to error messages. `CalculatorShell` calls `validate` before `calculate` and renders inline errors next to the relevant inputs. This prevents division-by-zero, negative values, and other edge cases on a per-calculator basis.
+
+**Search implementation:** `SearchBar` performs client-side fuzzy search against the registry index (an in-memory array of `{name, slug, category, keywords, description}` objects generated at build time by `lib/registry.ts`). No server round-trips needed.
 
 ### Three-Tier Component System
 
 **Simple tier** — `CalculatorShell` + `InputField[]` + `ResultCard`
-- Formula takes inputs, returns a single primary result
+- `calculate()` returns `{ values: { result: 25.5 } }` — just the primary + secondary values
+- `ResultCard` renders the `primary` result as the hero number, others in a grid
 - Example: BMI, Percentage, Salary to Hourly
 
 **Medium tier** — Simple + `ResultTable`
-- Formula returns primary result + breakdown data (array of rows)
+- `calculate()` returns `{ values: {...}, breakdown: [{month: 1, payment: 1896, principal: 271, interest: 1625}, ...] }`
+- `ResultTable` renders `breakdown` rows using `breakdownColumns` from config for headers and formatting
 - Example: Mortgage (amortization schedule), Tip (split per person), Age (years/months/days)
 
 **Complex tier** — Medium + `ResultChart` (Recharts)
-- Formula returns primary result + breakdown + chart data (array of {x, y} points)
+- `calculate()` returns `{ values: {...}, breakdown: [...], chartData: [{x: 2026, y: 10000}, {x: 2027, y: 10650}, ...] }`
+- `ResultChart` renders `chartData` as a line/area chart using `chartConfig` from config for axis labels and formatting
 - Example: Compound Interest (growth curve), Credit Card Payoff (balance over time)
 
 ### Adding a New Calculator (under 10 minutes)
@@ -273,8 +311,9 @@ Sections (top to bottom):
 /finance/mortgage-calculator         # Calculator
 /tools                               # Full index
 /embed/finance/mortgage-calculator   # Embed (noindex)
-/compare/bmi-vs-body-fat             # Comparison (Phase 2)
 ```
+
+Phase 2 will add: `/compare/bmi-vs-body-fat` (comparison pages).
 
 No `/calculator/` prefix. Short URLs, category as namespace.
 
@@ -358,7 +397,7 @@ Auto-generated per calculator using `next/og`:
 | Tip Calculator | Medium | High | Split-the-bill table |
 | ROI Calculator | Simple | Medium | |
 | Savings Goal Calculator | Medium | Medium | Monthly contribution breakdown |
-| Credit Card Payoff Calculator | Medium | Medium | High RPM potential |
+| Credit Card Payoff Calculator | Complex | Medium | Balance-over-time chart, high RPM potential |
 
 ### Health & Fitness (5 calculators)
 | Calculator | Tier | Search Volume | Notes |
@@ -408,7 +447,7 @@ Auto-generated per calculator using `next/og`:
 ### Tier Distribution
 - Simple: 10 calculators
 - Medium: 13 calculators
-- Complex: 2 calculators
+- Complex: 2 calculators (Compound Interest, Credit Card Payoff)
 
 ---
 
@@ -417,12 +456,12 @@ Auto-generated per calculator using `next/og`:
 ### Phase 1 (Launch)
 - **Shareable result URLs** — Inputs encoded in query params, auto-calculate on load
 - **OG images** — Auto-generated branded cards for social sharing
-- **PWA support** — manifest.json + service worker for home screen install
 - **Search bar** — Client-side fuzzy search across all calculator names and keywords
 
 ### Phase 2 (Post-Launch)
+- **PWA support** — manifest.json, service worker with stale-while-revalidate caching strategy, offline fallback page
 - **Comparison pages** — `/compare/x-vs-y` for SEO-valuable comparison queries
-- **Embed widgets** — Iframe snippet with "Powered by CalcHub" backlink
+- **Embed widgets** — Iframe snippet with "Powered by CalcHub" backlink. Embed routes use permissive `X-Frame-Options` (ALLOW-FROM) and CSP `frame-ancestors` headers; main routes use `DENY` to prevent unauthorized framing.
 - **Blog/guides** — Top-of-funnel content ("How to calculate your mortgage payment")
 
 ---
