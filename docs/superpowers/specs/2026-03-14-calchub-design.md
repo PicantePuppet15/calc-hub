@@ -118,6 +118,8 @@ calc-hub/
 type InputType = 'number' | 'select' | 'slider' | 'radio';
 type Tier = 'simple' | 'medium' | 'complex';
 type ResultFormat = 'currency' | 'percentage' | 'number' | 'duration' | 'date' | 'text';
+// 'currency' → $1,234.56 | 'percentage' → 45.2% | 'number' → 1,234 | 'duration' → "3 years 2 months"
+// 'date' → locale-formatted date (e.g. "Mar 2056") via Intl.DateTimeFormat | 'text' → raw string
 
 interface InputOption {
   label: string;
@@ -128,7 +130,7 @@ interface CalculatorInput {
   name: string;
   label: string;
   type: InputType;
-  default: number | string;      // required — sliders need an initial value, all inputs need a sane default
+  default: number | string;      // required — sliders need an initial value. For select/radio, must match one of the option values.
   min?: number;
   max?: number;
   step?: number;
@@ -182,19 +184,24 @@ interface CalculatorConfig {
   results: CalculatorResult[];
   breakdownColumns?: BreakdownColumn[];      // medium/complex: defines table columns
   chartConfig?: {                            // complex: chart display settings
+    type: 'line' | 'area' | 'bar';          // chart type — line for trends, area for cumulative, bar for comparisons
     xLabel: string;
     yLabel: string;
     yFormat: ResultFormat;
   };
   calculate: (inputs: Record<string, number | string>) => CalculateResult;
   validate?: (inputs: Record<string, number | string>) => Record<string, string> | null;  // returns field → error message map, or null if valid
-  relatedCalculators: string[];              // slugs (globally unique, no category prefix needed)
+  relatedCalculators: string[];              // slugs (globally unique). Empty array is valid (e.g. for the first calculator built).
 }
 ```
 
-**Input validation:** Each config may export an optional `validate` function. It receives the current inputs and returns either `null` (all valid) or a `Record<string, string>` mapping field names to error messages. `CalculatorShell` calls `validate` before `calculate` and renders inline errors next to the relevant inputs. This prevents division-by-zero, negative values, and other edge cases on a per-calculator basis.
+**Input validation:** The `validate` property on `CalculatorConfig` is an optional function. It receives the current inputs and returns either `null` (all valid) or a `Record<string, string>` mapping field names to error messages. `CalculatorShell` calls `validate` before `calculate` and renders inline errors next to the relevant inputs. This prevents division-by-zero, negative values, and other edge cases on a per-calculator basis.
 
-**Search implementation:** `SearchBar` performs client-side fuzzy search against the registry index (an in-memory array of `{name, slug, category, keywords, description}` objects generated at build time by `lib/registry.ts`). No server round-trips needed.
+**Search implementation:** `SearchBar` performs client-side fuzzy search using [Fuse.js](https://fusejs.io/) against the registry index (an in-memory array of `{name, slug, category, keywords, description}` objects generated at build time by `lib/registry.ts`). No server round-trips needed.
+
+**Registry auto-discovery:** `lib/registry.ts` uses Node.js `fs.readdirSync` at build time to scan the `calculators/` directory tree. It dynamically imports each `config.ts` and collects metadata into a typed array. This runs in Next.js server context (during `generateStaticParams` and `generateMetadata`), so filesystem access is available. A separate lightweight `registryIndex.ts` exports only the searchable fields (name, slug, category, keywords) for client-side use in `SearchBar`.
+
+**Shareable URL sync behavior:** Input values sync to URL query params on every `calculate` action (not on keystroke). Uses `window.history.replaceState` to avoid polluting browser history. When loading a shared URL with query params: valid params pre-fill inputs and auto-calculate; missing or invalid params fall back to the input's `default` value silently (no error state).
 
 ### Three-Tier Component System
 
@@ -267,11 +274,6 @@ Sections (top to bottom):
 - Renders only the calculator card (no nav, footer, ads, content)
 - "Powered by CalcHub" badge linking back to the full page
 - For iframe embedding on third-party sites
-
-### Comparison Pages (`/compare/[slug-vs-slug]`) — Phase 2
-- Two calculators side by side
-- Short explainer content comparing the two
-- SEO target: "X vs Y" queries
 
 ---
 
@@ -460,8 +462,8 @@ Auto-generated per calculator using `next/og`:
 
 ### Phase 2 (Post-Launch)
 - **PWA support** — manifest.json, service worker with stale-while-revalidate caching strategy, offline fallback page
-- **Comparison pages** — `/compare/x-vs-y` for SEO-valuable comparison queries
-- **Embed widgets** — Iframe snippet with "Powered by CalcHub" backlink. Embed routes use permissive `X-Frame-Options` (ALLOW-FROM) and CSP `frame-ancestors` headers; main routes use `DENY` to prevent unauthorized framing.
+- **Comparison pages** (`/compare/[slug-vs-slug]`) — Two calculators side by side with explainer content. SEO target: "X vs Y" queries (e.g. "fixed vs variable mortgage", "BMI vs body fat")
+- **Embed widgets** — Iframe snippet with "Powered by CalcHub" backlink. Embed routes use permissive CSP `frame-ancestors *` header; main routes use `frame-ancestors 'none'` to prevent unauthorized framing.
 - **Blog/guides** — Top-of-funnel content ("How to calculate your mortgage payment")
 
 ---
