@@ -711,3 +711,94 @@ Git push to `main` → Vercel auto-deploys. No custom CI/CD needed initially.
 3. **MDX build times** — 50+ MDX files may slow builds. Mitigation: Next.js incremental builds, `@next/mdx` with remark/rehype pipeline. Expected ~1-2 min for 50 pages.
 4. **MDX component registration** — Forgetting to register a new component in `mdx-components.tsx` causes silent rendering failures. Mitigation: keep the registry file small and well-commented; add a build-time check if needed.
 5. **A11y compliance** — Custom slider and radio pill components are high-risk for keyboard/screen reader failures. Mitigation: implement ARIA from the start per Section 11, test with keyboard navigation during development.
+
+---
+
+## 16. Security
+
+### Content Security Policy (CSP)
+
+CSP headers are configured in `next.config.ts` via the `headers()` config. The policy whitelists Google's domains for GA4 and AdSense while defaulting to `self` for everything else.
+
+**Headers applied to all non-embed routes:**
+```
+Content-Security-Policy:
+  default-src 'self';
+  script-src 'self' *.google.com *.googletagmanager.com *.googlesyndication.com *.doubleclick.net;
+  style-src 'self' 'unsafe-inline';
+  img-src 'self' data: *.google.com *.googlesyndication.com *.doubleclick.net;
+  frame-ancestors 'none';
+  connect-src 'self' *.google-analytics.com *.googletagmanager.com;
+
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+```
+
+**Headers applied to embed routes (`/embed/*`):**
+```
+Content-Security-Policy:
+  default-src 'self';
+  script-src 'self';
+  style-src 'self' 'unsafe-inline';
+  img-src 'self' data:;
+  frame-ancestors *;
+
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+```
+
+Embed routes get `frame-ancestors *` (permissive — the whole point is third-party iframing) and no `X-Frame-Options` header (since `DENY` would conflict). Embed routes do not load GA4 or AdSense, so Google domains are not whitelisted.
+
+### Embed Route Sanitization
+
+The `[category]` and `[slug]` parameters from the URL are used **only** as lookup keys against the registry — never interpolated into HTML or rendered directly. If the registry lookup returns no match, the response is the standard 404 page. The 404 page must **not** echo the raw slug back into the DOM (e.g., no "Calculator 'foo<script>...' not found" messages).
+
+This rule applies to any URL-derived value across the entire codebase. Dynamic route params are treated as untrusted input: look up, validate, render the matched data — never the param itself.
+
+### Search Input Rendering
+
+The "No calculators found for '{query}'" message in `SearchBar` must render the query as a React text node (`{query}` in JSX), never via `dangerouslySetInnerHTML` or string concatenation into raw HTML. React's default JSX escaping handles XSS prevention automatically as long as this rule is followed.
+
+The same rule applies everywhere user-supplied input is reflected in the UI:
+- Search bar results and empty state
+- Shared URL query params displayed in input fields (already handled by controlled React inputs)
+- Any future user-facing error messages that include input values
+
+### localStorage Consent Limitation
+
+The cookie consent flag stored in `localStorage` can be cleared or spoofed by the user. This means GA4 and AdSense scripts could theoretically load without genuine consent if a user manually sets the flag in DevTools.
+
+**This is a known and accepted limitation.** The reasoning:
+- The lightweight consent implementation (Section 12) was chosen deliberately over heavier solutions. A custom component with `localStorage` is simpler, faster, and dependency-free.
+- Google's own Consent Mode v2 provides a second enforcement layer on their side — even if the consent flag is spoofed, Google's scripts respect the consent signal independently.
+- The realistic threat is near-zero: a non-malicious user accidentally bypassing consent via `localStorage` manipulation is not a plausible scenario.
+- If stricter compliance becomes necessary (e.g., GDPR enforcement action, EU-specific requirements), the mitigation is to upgrade to a certified consent management platform (CMP) like Cookiebot or OneTrust. This is a Phase 2 concern, not a launch blocker.
+
+### robots.txt
+
+The `public/robots.txt` file:
+```
+User-agent: *
+Allow: /
+Disallow: /embed/
+
+Sitemap: https://calchub.io/sitemap.xml
+```
+
+Embed routes are already `noindex` via meta tags (Section 6). The `Disallow: /embed/` directive adds a second layer — crawlers that respect `robots.txt` won't even attempt to index embed pages. Belt and suspenders.
+
+### Vercel Free Tier & Abuse
+
+The site is fully static with no API routes or server functions. The only dynamic compute is the `next/og` endpoint for OG image generation.
+
+**DDoS protection:** Vercel's built-in DDoS protection is the primary defense. No additional rate limiting is needed for static pages.
+
+**OG image generation:**
+- The `next/og` endpoint runs within Vercel's default execution timeout (acceptable for image generation)
+- The OG image template must **not** render unbounded strings. The `name` and `description` values from calculator configs are truncated to their specced character limits (`metaTitle` < 60 chars, `metaDescription` < 155 chars) before being passed to the image template. This prevents layout overflow and potential abuse via crafted URLs.
+
+**Embed hotlinking:**
+- If free tier bandwidth limits become a concern due to third-party sites embedding calculators via iframe, the mitigation is to add `Referer` header checking in the embed route (allow only known referrers or open access with monitoring)
+- Alternatively, upgrade to a paid Vercel plan if embed traffic justifies it
+- This is a scaling concern, not a launch blocker
