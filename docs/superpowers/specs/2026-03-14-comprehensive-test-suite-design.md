@@ -1,7 +1,7 @@
 # Comprehensive Test Suite Design — CalcHub
 
 **Date:** 2026-03-14
-**Status:** Approved
+**Status:** Approved (revised after spec review)
 **Scope:** Unit + Integration tests for all calculators, utilities, components, and pages
 
 ---
@@ -10,7 +10,7 @@
 
 Add a complete testing infrastructure to CalcHub covering 4 layers: calculator logic (unit), utilities (unit), components (integration), and pages (integration). The suite prioritizes exhaustive coverage with a maintainable, growth-friendly architecture.
 
-**Target: ~46 test files, ~425+ test cases.**
+**Target: ~52 test files, ~450+ test cases.**
 
 ## 2. Tech Stack
 
@@ -22,9 +22,12 @@ Add a complete testing infrastructure to CalcHub covering 4 layers: calculator l
 | `@testing-library/user-event` | Realistic user interaction simulation |
 | `@testing-library/jest-dom` | DOM assertion matchers |
 | `@vitest/coverage-v8` | Code coverage with thresholds |
+| `@vitest/ui` | Browser-based test UI |
 | `jsdom` | Browser environment for component tests |
 
 ## 3. File Structure
+
+Each calculator lives in its own directory (`{slug}-calculator/config.ts`). Test files are co-located beside the source they test.
 
 ```
 calc-hub/
@@ -34,12 +37,13 @@ calc-hub/
 │       ├── calculatorTestFactory.ts           # Standard suite generator for any CalculatorConfig
 │       ├── fixtures.ts                        # Reusable input fixtures organized by category
 │       ├── matchers.ts                        # Custom matchers: toBeValidResult(), toBeValidBreakdown()
-│       └── renderCalculator.ts               # RTL render wrapper with router/provider setup
+│       └── renderCalculator.ts               # RTL render wrapper with useSearchParams mock
 ├── calculators/
 │   ├── finance/
-│   │   ├── mortgage.ts
-│   │   ├── mortgage.test.ts                  # Co-located test
-│   │   ├── ...                               # (all 8 finance calculators)
+│   │   ├── mortgage-calculator/
+│   │   │   ├── config.ts
+│   │   │   └── config.test.ts                # Co-located test
+│   │   ├── ...                               # (all 8 finance calculator directories)
 │   ├── health/                               # (all 5 health calculators)
 │   ├── math/                                 # (all 5 math calculators)
 │   ├── date/                                 # (all 4 date calculators)
@@ -56,27 +60,35 @@ calc-hub/
 ├── components/
 │   ├── calculator/
 │   │   ├── CalculatorShell.test.tsx
+│   │   ├── CalculatorLoader.test.tsx
 │   │   ├── InputField.test.tsx
 │   │   ├── ResultCard.test.tsx
 │   │   ├── ResultTable.test.tsx
 │   │   ├── ResultChart.test.tsx
 │   │   └── ErrorBoundary.test.tsx
 │   ├── layout/
-│   │   └── Navbar.test.tsx
+│   │   ├── Navbar.test.tsx
+│   │   └── Footer.test.tsx
 │   ├── legal/
 │   │   └── CookieConsent.test.tsx
-│   ├── content/
-│   │   ├── RelatedCalculators.test.tsx
-│   │   └── SearchBar.test.tsx
-│   └── ...
+│   ├── ads/
+│   │   └── AdSlot.test.tsx
+│   └── content/
+│       ├── RelatedCalculators.test.tsx
+│       ├── FormulaDisplay.test.tsx
+│       └── FAQSection.test.tsx
 └── app/
     ├── (main)/
     │   ├── page.test.tsx
     │   ├── [category]/
-    │   │   └── page.test.tsx
+    │   │   ├── page.test.tsx
     │   │   └── [slug]/
     │   │       └── page.test.tsx
-    │   └── tools/
+    │   ├── tools/
+    │   │   └── page.test.tsx
+    │   ├── privacy/
+    │   │   └── page.test.tsx
+    │   └── terms/
     │       └── page.test.tsx
     ├── embed/
     │   └── [category]/[slug]/
@@ -93,18 +105,18 @@ A factory function `runStandardSuite(config: CalculatorConfig)` that generates 8
 1. **Config shape** — has `name`, `description`, `category`, `slug`, `inputs`, `calculate`
 2. **Input definitions** — each input has `label`, `type`, valid `defaultValue` matching its type; selects/radios have `options`
 3. **Default values produce a result** — `calculate()` with all defaults returns valid `CalculateResult`, doesn't throw
-4. **Result format consistency** — primary result has `label`, `value`, `format`; secondaries follow same shape
-5. **Breakdown table** — medium/complex tiers produce `breakdown` array with consistent row shape
-6. **Chart data** — complex tier produces `chartData` with valid Recharts structure
+4. **Result shape** — returns `{ values: Record<string, number | string> }` with at least one entry; keys are non-empty strings; values are numbers or strings
+5. **Breakdown table** — medium/complex tiers produce `breakdown` array (of `BreakdownRow[]`) with consistent row shape
+6. **Chart data** — complex tier produces `chartData` array (of `ChartDataPoint[]`) with valid Recharts structure
 7. **Related calculators** — all slugs in `relatedCalculators` exist in the registry
 
 Usage in each calculator test file:
 
 ```ts
-import { mortgageCalculator } from './mortgage'
-import { runStandardSuite } from '../../tests/helpers/calculatorTestFactory'
+import { config } from './config'
+import { runStandardSuite } from '../../../tests/helpers/calculatorTestFactory'
 
-runStandardSuite(mortgageCalculator)
+runStandardSuite(config)
 
 describe('mortgage calculator - specific cases', () => {
   // Domain-specific edge cases, boundary values, error states, known-answer tests
@@ -127,8 +139,8 @@ export const finance = {
 
 Custom Vitest matchers for asserting complex shapes in one call:
 
-- `toBeValidResult()` — checks `label`, `value`, `format` present and correctly typed
-- `toBeValidBreakdown()` — checks array of rows with consistent column shape
+- `toBeValidResult()` — checks the return value is `{ values: Record<string, number | string> }` with at least one key, optional `breakdown` is `BreakdownRow[]`, optional `chartData` is `ChartDataPoint[]`
+- `toBeValidBreakdown()` — checks array of rows with consistent column shape (each row has the same keys)
 
 When `CalculateResult` type changes, update one matcher instead of 25 files.
 
@@ -136,13 +148,13 @@ When `CalculateResult` type changes, update one matcher instead of 25 files.
 
 Wrapper around RTL `render()` that:
 
-- Sets up Next.js router mock with configurable query params
-- Provides any required context providers
+- Mocks `next/navigation`'s `useSearchParams` to return configurable `URLSearchParams`
+- Mocks `useRouter` when navigation assertions are needed
 - Returns RTL queries plus helper methods (e.g., `clickCalculate()`, `getResultValue()`)
 
 ## 5. Unit Tests — Calculator Logic (25 files, ~200+ tests)
 
-Each of the 25 calculators gets a co-located `.test.ts` file with:
+Each of the 25 calculators gets a co-located `config.test.ts` file with:
 
 1. **`runStandardSuite()`** — 8-10 automatic tests from the factory
 2. **Valid calculations** — known-answer tests verified against manual/external calculations
@@ -168,7 +180,7 @@ Each of the 25 calculators gets a co-located `.test.ts` file with:
 
 - **Currency:** `0`, negatives, large numbers (`1_000_000+`), decimal precision (2 places)
 - **Percentage:** `0%`, `100%`, `>100%`, small decimals (`0.01%`), negatives
-- **Duration:** seconds-only, mixed hours/minutes/seconds, zero, very large values
+- **Duration:** months-only, mixed years/months (e.g., 18 months → "1 year 6 months"), zero months, very large month values
 - **Date:** valid dates via `Intl.DateTimeFormat`, leap year dates, year boundaries
 - **Number:** plain integers, floats, `NaN` handling, `Infinity`
 - **Unknown/missing format:** fallback to `.toString()`
@@ -176,7 +188,7 @@ Each of the 25 calculators gets a co-located `.test.ts` file with:
 ### 6.2 `lib/registry.test.ts` (~20 tests)
 
 - `getAllCalculators()` returns all 25 with correct shape
-- `getCalculatorBySlug(slug)` finds each calculator, returns `null` for unknown
+- `getCalculatorBySlug(slug)` finds each calculator, returns `undefined` for unknown slugs
 - `getCalculatorsByCategory(category)` returns correct count per category (finance: 8, health: 5, math: 5, date: 4, lifestyle: 3)
 - `getCategories()` returns all 5 categories
 - **Slug uniqueness** — no duplicate slugs across all calculators
@@ -185,9 +197,10 @@ Each of the 25 calculators gets a co-located `.test.ts` file with:
 
 ### 6.3 `lib/registryIndex.test.ts` (~10 tests)
 
-- Client-side registry maps match server-side registry 1:1
-- Every slug resolves to a valid import
-- No orphaned entries (no extras, no missing)
+- `registryIndex` has exactly 25 entries
+- Every slug in `registryIndex` exists in the server-side registry (`getAllCalculators()`)
+- Every calculator in the server-side registry has a corresponding entry in `registryIndex`
+- No orphaned or duplicate entries
 
 ### 6.4 `lib/seo.test.ts` (~10 tests)
 
@@ -196,7 +209,7 @@ Each of the 25 calculators gets a co-located `.test.ts` file with:
 - Output is valid JSON when stringified
 - Handles edge cases: long names, special characters in descriptions
 
-## 7. Integration Tests — Components (11 files, ~110+ tests)
+## 7. Integration Tests — Components (14 files, ~115+ tests)
 
 ### 7.1 `CalculatorShell.test.tsx` (~24 tests)
 
@@ -227,7 +240,14 @@ Each of the 25 calculators gets a co-located `.test.ts` file with:
 - `calculate()` throws → friendly error message shown inside the shell, page doesn't crash
 - Error clears when inputs change and recalculation succeeds
 
-### 7.2 `InputField.test.tsx` (~20 tests)
+### 7.2 `CalculatorLoader.test.tsx` (~5 tests)
+
+- Valid slug renders `CalculatorShell` with correct config
+- Unknown slug renders nothing (returns null)
+- All 25 slugs resolve to a valid config
+- Passes calculator config props through to `CalculatorShell`
+
+### 7.3 `InputField.test.tsx` (~20 tests)
 
 **Number input:**
 - Renders with label and default value
@@ -254,25 +274,12 @@ Each of the 25 calculators gets a co-located `.test.ts` file with:
 - Labels linked to inputs via `htmlFor`/`id`
 - ARIA attributes present on all input types
 
-### 7.3 `SearchBar.test.tsx` (~12 tests)
-
-- Renders input with combobox ARIA pattern (`role="combobox"`, `aria-expanded`, `aria-activedescendant`)
-- Typing a query triggers Fuse.js fuzzy search, renders matching results
-- Results list shows calculator names with category badges
-- ArrowDown/ArrowUp moves highlight through results, wraps around
-- Enter on highlighted result navigates to that calculator
-- Escape clears results and closes dropdown
-- Empty query shows no results panel
-- Zero-results state shows "No calculators found" message
-- Focus management — input retains focus during keyboard navigation
-- Debounce/performance — rapid typing doesn't fire excessive searches
-
 ### 7.4 `ResultCard.test.tsx` (~8 tests)
 
-- Renders primary result with label and formatted value
-- Renders secondary results when provided
-- Handles missing/empty results gracefully
-- Formats values according to `format` field (currency, %, etc.)
+- Renders result values with labels
+- Renders formatted values using the config's result format definitions
+- Handles missing/empty `values` record gracefully
+- Multiple result entries all render
 
 ### 7.5 `ResultTable.test.tsx` (~8 tests)
 
@@ -299,33 +306,62 @@ Each of the 25 calculators gets a co-located `.test.ts` file with:
 - Mobile menu toggles open/close
 - Active link highlighted for current route
 
-### 7.9 `CookieConsent.test.tsx` (~5 tests)
+### 7.9 `Footer.test.tsx` (~3 tests)
+
+- Renders footer links (privacy, terms)
+- Links point to correct routes
+- Copyright text present
+
+### 7.10 `CookieConsent.test.tsx` (~5 tests)
 
 - Shows banner on first visit (no localStorage entry)
 - Hides after acceptance, persists `cookie-consent` to localStorage
 - Doesn't show when already accepted
 - Each test explicitly manages localStorage setup/teardown to prevent bleed
 
-### 7.10 `RelatedCalculators.test.tsx` (~5 tests)
+### 7.11 `AdSlot.test.tsx` (~5 tests)
+
+- Renders ad markup when localStorage has `cookie-consent: 'true'`
+- Renders nothing when consent is not given
+- Handles ad load failures gracefully (no crash)
+- Each test explicitly manages localStorage setup/teardown
+- Accepts slot configuration props (size, position)
+
+### 7.12 `RelatedCalculators.test.tsx` (~5 tests)
 
 - Renders links to related calculators
 - Handles empty `relatedCalculators` array
 - Links point to correct `/{category}/{slug}` paths
 
-### 7.11 `Footer.test.tsx` (implicit, ~3 tests)
+### 7.13 `FormulaDisplay.test.tsx` (~3 tests)
 
-- Renders footer links (privacy, terms)
-- Links point to correct routes
+- Renders formula content from MDX
+- Handles missing/empty formula content gracefully
+- Renders mathematical notation correctly
 
-## 8. Integration Tests — Pages (6 files, ~40+ tests)
+### 7.14 `FAQSection.test.tsx` (~3 tests)
+
+- Renders FAQ questions and answers
+- Handles empty FAQ list
+- Expand/collapse interaction works (if applicable)
+
+## 8. Integration Tests — Pages (8 files, ~50+ tests)
+
+### Testing async Server Components
+
+Next.js page components are async Server Components (`async function Page({ params })`). RTL's `render()` does not handle async components directly. The approach for testing these:
+
+1. **Call the component as a function** — `const jsx = await Page({ params: { slug: 'mortgage' } })` — then pass the resolved JSX to `render()`
+2. **Mock server-only imports** — mock `next/navigation`, registry functions, and MDX imports so tests run in jsdom without the Next.js server
+3. **Metadata tests** — call `generateMetadata()` directly and assert on the returned object (no rendering needed)
+4. **`generateStaticParams()` tests** — call directly and assert on the returned array
 
 ### 8.1 `app/(main)/page.test.tsx` — Home page (~6 tests)
 
 - Renders featured/popular calculators
 - Category cards link to correct `/[category]` routes
-- SearchBar is present and functional
-- SearchBar **navigates** to a calculator page on result selection (assert `router.push`)
 - Page has correct metadata (title, description)
+- Calculator links point to valid routes
 
 ### 8.2 `app/(main)/[category]/page.test.tsx` — Category page (~8 tests)
 
@@ -353,8 +389,9 @@ Each of the 25 calculators gets a co-located `.test.ts` file with:
 ### 8.4 `app/(main)/tools/page.test.tsx` — All calculators page (~4 tests)
 
 - Lists all 25 calculators
-- SearchBar **filters the visible list in place** (assert DOM elements removed/shown, no navigation)
 - Each entry links to correct route
+- All categories represented
+- Page renders without errors
 
 ### 8.5 `app/embed/[category]/[slug]/page.test.tsx` — Embed page (~5 tests)
 
@@ -362,22 +399,34 @@ Each of the 25 calculators gets a co-located `.test.ts` file with:
 - "Powered by CalcHub" badge present, links to full page (`/{category}/{slug}`)
 - No `AdSlot` rendered regardless of localStorage consent state
 - Invalid slug returns 404
-- CSP headers are permissive (allows iframe embedding)
+- Embed layout does not include navigation or footer components
 
 ### 8.6 `app/not-found.test.tsx` — 404 page (~5 tests)
 
 - Renders friendly error message
 - Has a link back to home
-- SearchBar is present and functional
 - Popular calculator links render and point to valid routes
 - Popular links reference calculators that exist in the registry (not stale)
+- Page renders without errors
+
+### 8.7 `app/(main)/privacy/page.test.tsx` — Privacy page (~3 tests)
+
+- Renders without crashing
+- Contains required privacy policy content
+- Navigation links work (back to home)
+
+### 8.8 `app/(main)/terms/page.test.tsx` — Terms page (~3 tests)
+
+- Renders without crashing
+- Contains required terms of service content
+- Navigation links work (back to home)
 
 ## 9. Maintainability & Growth Patterns
 
 ### Adding a new calculator
 
-1. Create `calculators/{category}/{slug}.ts`
-2. Copy any existing `.test.ts`, change the import, add domain-specific cases
+1. Create `calculators/{category}/{slug}-calculator/config.ts`
+2. Copy any existing `config.test.ts`, change the import, add domain-specific cases
 3. `runStandardSuite()` provides 8-10 automatic tests
 4. Coverage thresholds catch missing tests
 
@@ -418,15 +467,23 @@ export default defineConfig({
       reporter: ['text', 'html', 'lcov'],
       include: ['calculators/**', 'lib/**', 'components/**', 'app/**'],
       exclude: ['**/*.test.*', 'tests/**'],
+      thresholds: {
+        lines: 80,
+        branches: 75,
+        functions: 80,
+        statements: 80,
+      },
     },
   },
 })
 ```
 
+> **Note:** An alternative to the manual `@` alias is `vitest-tsconfig-paths`, which reads aliases directly from `tsconfig.json`. This avoids maintaining aliases in two places. Either approach works.
+
 ## 11. Dependencies to Install
 
 ```bash
-pnpm add -D vitest @vitejs/plugin-react @vitest/coverage-v8 \
+pnpm add -D vitest @vitejs/plugin-react @vitest/coverage-v8 @vitest/ui \
   @testing-library/react @testing-library/user-event @testing-library/jest-dom \
   jsdom
 ```
@@ -448,6 +505,12 @@ pnpm add -D vitest @vitejs/plugin-react @vitest/coverage-v8 \
 |-------|-------|------------|
 | Unit — Calculator logic | 25 | ~200+ |
 | Unit — Utilities | 4 | ~75+ |
-| Integration — Components | 11 | ~110+ |
-| Integration — Pages | 6 | ~40+ |
-| **Total** | **~46** | **~425+** |
+| Integration — Components | 14 | ~115+ |
+| Integration — Pages | 8 | ~50+ |
+| **Total** | **~51** | **~440+** |
+
+## 14. Deferred (not in scope)
+
+- **SearchBar component** — does not exist yet. When built, add `SearchBar.test.tsx` (~12 tests) covering fuzzy search, keyboard navigation, combobox ARIA pattern, and zero-results state. Also add SearchBar assertions to home page and tools page tests.
+- **E2E browser tests (Playwright)** — planned for follow-up phase after unit + integration foundation is solid.
+- **CSP header testing** — embed route CSP headers are configured in `next.config.ts`, not testable via jsdom. Defer to E2E phase where headers can be asserted against actual HTTP responses.
