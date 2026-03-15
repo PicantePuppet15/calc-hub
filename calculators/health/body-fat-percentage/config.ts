@@ -177,5 +177,5 @@ export const config: CalculatorConfig = {
       return { hip: "Hip measurement is required for females" } as Record<string, string>;
     return null;
   },
-  relatedCalculators: ["bmi-calculator"],
+  relatedCalculators: ["bmi-calculator", "ideal-weight-calculator", "macro-calculator", "calorie-calculator"],
 };

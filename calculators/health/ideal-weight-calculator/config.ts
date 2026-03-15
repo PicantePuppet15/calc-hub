@@ -64,5 +64,5 @@ export const config: CalculatorConfig = {
     if (Number(inputs.height) > 84) return { height: "Height must be at most 84 inches" };
     return null;
   },
-  relatedCalculators: [],
+  relatedCalculators: ["bmi-calculator", "body-fat-percentage", "calorie-calculator", "kg-to-lbs-converter"],
 };

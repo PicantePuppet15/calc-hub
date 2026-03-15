@@ -70,5 +70,5 @@ export const config: CalculatorConfig = {
       return { value: "Value must be 0 or greater" };
     return null;
   },
-  relatedCalculators: [],
+  relatedCalculators: ["celsius-to-fahrenheit-converter", "bmi-calculator", "ideal-weight-calculator"],
 };

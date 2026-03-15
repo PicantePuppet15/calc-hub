@@ -126,5 +126,5 @@ export const config: CalculatorConfig = {
       return { targetDay: "Day must be at least 1" };
     return null;
   },
-  relatedCalculators: [],
+  relatedCalculators: ["date-difference-calculator", "age-calculator", "time-zone-converter"],
 };

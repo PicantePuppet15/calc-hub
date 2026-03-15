@@ -142,5 +142,5 @@ export const config: CalculatorConfig = {
       return { num2: "Cannot divide by zero" } as Record<string, string>;
     return null;
   },
-  relatedCalculators: [],
+  relatedCalculators: ["percentage-calculator", "scientific-notation-converter", "gpa-calculator"],
 };

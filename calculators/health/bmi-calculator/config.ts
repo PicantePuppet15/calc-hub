@@ -65,5 +65,5 @@ export const config: CalculatorConfig = {
     if (Number(inputs.height) < 36) return { height: "Height must be at least 36 inches" };
     return null;
   },
-  relatedCalculators: [],
+  relatedCalculators: ["ideal-weight-calculator", "body-fat-percentage", "calorie-calculator", "kg-to-lbs-converter"],
 };

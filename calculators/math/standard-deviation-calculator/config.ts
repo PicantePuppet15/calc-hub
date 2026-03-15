@@ -91,5 +91,5 @@ export const config: CalculatorConfig = {
     if (!hasValue) return { val1: "At least one non-zero value is required" };
     return null;
   },
-  relatedCalculators: ["percentage-calculator"],
+  relatedCalculators: ["percentage-calculator", "gpa-calculator", "scientific-notation-converter"],
 };

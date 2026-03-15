@@ -55,5 +55,5 @@ export const config: CalculatorConfig = {
     if (Number(inputs.initialInvestment) === 0) return { initialInvestment: "Investment must be greater than 0 to calculate ROI" };
     return null;
   },
-  relatedCalculators: [],
+  relatedCalculators: ["compound-interest-calculator", "savings-goal-calculator", "loan-calculator", "percentage-calculator"],
 };

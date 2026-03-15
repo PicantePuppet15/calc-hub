@@ -158,5 +158,5 @@ export const config: CalculatorConfig = {
       ],
     };
   },
-  relatedCalculators: [],
+  relatedCalculators: ["date-difference-calculator", "countdown-calculator", "time-zone-converter"],
 };

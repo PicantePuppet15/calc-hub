@@ -63,5 +63,5 @@ export const config: CalculatorConfig = {
       },
     };
   },
-  relatedCalculators: [],
+  relatedCalculators: ["kg-to-lbs-converter", "discount-calculator", "scientific-notation-converter"],
 };

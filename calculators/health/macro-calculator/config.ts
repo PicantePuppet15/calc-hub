@@ -123,5 +123,5 @@ export const config: CalculatorConfig = {
     if (calories > 5000) return { calories: "Calories must be 5000 or less" };
     return null;
   },
-  relatedCalculators: ["bmi-calculator", "body-fat-percentage"],
+  relatedCalculators: ["calorie-calculator", "bmi-calculator", "body-fat-percentage", "ideal-weight-calculator"],
 };

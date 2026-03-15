@@ -137,5 +137,5 @@ export const config: CalculatorConfig = {
       breakdown,
     };
   },
-  relatedCalculators: ["loan-calculator"],
+  relatedCalculators: ["loan-calculator", "compound-interest-calculator", "roi-calculator", "mortgage-calculator"],
 };

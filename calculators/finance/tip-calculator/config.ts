@@ -96,5 +96,5 @@ export const config: CalculatorConfig = {
       breakdown,
     };
   },
-  relatedCalculators: [],
+  relatedCalculators: ["discount-calculator", "percentage-calculator", "salary-to-hourly-converter"],
 };

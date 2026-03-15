@@ -122,5 +122,5 @@ export const config: CalculatorConfig = {
       breakdown,
     };
   },
-  relatedCalculators: ["mortgage-calculator", "savings-goal-calculator"],
+  relatedCalculators: ["mortgage-calculator", "savings-goal-calculator", "compound-interest-calculator", "credit-card-payoff-calculator"],
 };

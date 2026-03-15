@@ -127,5 +127,5 @@ export const config: CalculatorConfig = {
       return { course1Credits: "At least one course must have credits" };
     return null;
   },
-  relatedCalculators: ["percentage-calculator"],
+  relatedCalculators: ["percentage-calculator", "standard-deviation-calculator", "fraction-calculator"],
 };

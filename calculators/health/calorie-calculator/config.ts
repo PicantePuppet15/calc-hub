@@ -155,5 +155,5 @@ export const config: CalculatorConfig = {
       breakdown,
     };
   },
-  relatedCalculators: ["bmi-calculator"],
+  relatedCalculators: ["bmi-calculator", "macro-calculator", "ideal-weight-calculator", "body-fat-percentage"],
 };

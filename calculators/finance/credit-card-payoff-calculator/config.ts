@@ -158,5 +158,5 @@ export const config: CalculatorConfig = {
 
     return null;
   },
-  relatedCalculators: ["compound-interest-calculator", "roi-calculator"],
+  relatedCalculators: ["compound-interest-calculator", "loan-calculator", "savings-goal-calculator", "mortgage-calculator"],
 };

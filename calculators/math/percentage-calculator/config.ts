@@ -50,5 +50,5 @@ export const config: CalculatorConfig = {
     if (Number(inputs.value) < 0) return { value: "Value must be 0 or greater" };
     return null;
   },
-  relatedCalculators: [],
+  relatedCalculators: ["fraction-calculator", "discount-calculator", "tip-calculator", "gpa-calculator"],
 };

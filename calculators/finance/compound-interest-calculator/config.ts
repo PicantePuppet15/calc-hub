@@ -143,5 +143,5 @@ export const config: CalculatorConfig = {
       return { years: "Investment period must be at least 1 year" } as Record<string, string>;
     return null;
   },
-  relatedCalculators: ["roi-calculator", "credit-card-payoff-calculator"],
+  relatedCalculators: ["roi-calculator", "credit-card-payoff-calculator", "savings-goal-calculator", "mortgage-calculator"],
 };

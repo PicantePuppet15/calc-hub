@@ -67,5 +67,5 @@ export const config: CalculatorConfig = {
       return { number: "Please enter a valid number" };
     return null;
   },
-  relatedCalculators: [],
+  relatedCalculators: ["fraction-calculator", "percentage-calculator", "standard-deviation-calculator"],
 };

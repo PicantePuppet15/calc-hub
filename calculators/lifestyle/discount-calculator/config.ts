@@ -103,5 +103,5 @@ export const config: CalculatorConfig = {
       return { originalPrice: "Price cannot be negative" };
     return null;
   },
-  relatedCalculators: ["percentage-calculator"],
+  relatedCalculators: ["percentage-calculator", "tip-calculator", "kg-to-lbs-converter", "celsius-to-fahrenheit-converter"],
 };

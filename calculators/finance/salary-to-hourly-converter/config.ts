@@ -71,5 +71,5 @@ export const config: CalculatorConfig = {
     if (Number(inputs.weeksPerYear) < 1) return { weeksPerYear: "Must work at least 1 week per year" };
     return null;
   },
-  relatedCalculators: [],
+  relatedCalculators: ["roi-calculator", "tip-calculator", "loan-calculator", "savings-goal-calculator"],
 };

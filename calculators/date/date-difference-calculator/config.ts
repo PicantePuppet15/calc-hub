@@ -160,5 +160,5 @@ export const config: CalculatorConfig = {
       return { endDay: "Day must be at least 1" } as Record<string, string>;
     return null;
   },
-  relatedCalculators: [],
+  relatedCalculators: ["age-calculator", "countdown-calculator", "time-zone-converter"],
 };

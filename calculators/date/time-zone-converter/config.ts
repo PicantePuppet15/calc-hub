@@ -108,5 +108,5 @@ export const config: CalculatorConfig = {
     if (m < 0 || m > 59) return { minute: "Minute must be 0-59" } as Record<string, string>;
     return null;
   },
-  relatedCalculators: [],
+  relatedCalculators: ["date-difference-calculator", "countdown-calculator", "age-calculator"],
 };
