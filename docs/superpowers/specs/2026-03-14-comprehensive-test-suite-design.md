@@ -10,7 +10,7 @@
 
 Add a complete testing infrastructure to CalcHub covering 4 layers: calculator logic (unit), utilities (unit), components (integration), and pages (integration). The suite prioritizes exhaustive coverage with a maintainable, growth-friendly architecture.
 
-**Target: ~52 test files, ~450+ test cases.**
+**Target: ~50 test files, ~425+ test cases.**
 
 ## 2. Tech Stack
 
@@ -77,6 +77,7 @@ calc-hub/
 │       ├── RelatedCalculators.test.tsx
 │       ├── FormulaDisplay.test.tsx
 │       └── FAQSection.test.tsx
+│       # SearchBar.test.tsx — deferred, component does not exist yet
 └── app/
     ├── (main)/
     │   ├── page.test.tsx
@@ -209,7 +210,7 @@ Each of the 25 calculators gets a co-located `config.test.ts` file with:
 - Output is valid JSON when stringified
 - Handles edge cases: long names, special characters in descriptions
 
-## 7. Integration Tests — Components (14 files, ~115+ tests)
+## 7. Integration Tests — Components (13 files, ~105+ tests)
 
 ### 7.1 `CalculatorShell.test.tsx` (~24 tests)
 
@@ -241,6 +242,8 @@ Each of the 25 calculators gets a co-located `config.test.ts` file with:
 - Error clears when inputs change and recalculation succeeds
 
 ### 7.2 `CalculatorLoader.test.tsx` (~5 tests)
+
+`CalculatorLoader` is the client-side bridge component (`components/calculator/CalculatorLoader.tsx`) that maps a slug to a calculator config and renders `CalculatorShell`. It is the entry point for all client-side calculator rendering.
 
 - Valid slug renders `CalculatorShell` with correct config
 - Unknown slug renders nothing (returns null)
@@ -347,21 +350,26 @@ Each of the 25 calculators gets a co-located `config.test.ts` file with:
 
 ## 8. Integration Tests — Pages (8 files, ~50+ tests)
 
-### Testing async Server Components
+### Testing Strategy for Server Components
 
-Next.js page components are async Server Components (`async function Page({ params })`). RTL's `render()` does not handle async components directly. The approach for testing these:
+Next.js page components are async Server Components that may use `cookies()`, `headers()`, or other server-only APIs. Rendering them directly in jsdom (even via `await Page(...)`) is fragile — these APIs throw outside the Next.js server, leading to brittle mocking exercises rather than useful coverage.
 
-1. **Call the component as a function** — `const jsx = await Page({ params: { slug: 'mortgage' } })` — then pass the resolved JSX to `render()`
-2. **Mock server-only imports** — mock `next/navigation`, registry functions, and MDX imports so tests run in jsdom without the Next.js server
-3. **Metadata tests** — call `generateMetadata()` directly and assert on the returned object (no rendering needed)
-4. **`generateStaticParams()` tests** — call directly and assert on the returned array
+**Approach: Separate data-fetching concerns from rendering concerns.**
 
-### 8.1 `app/(main)/page.test.tsx` — Home page (~6 tests)
+1. **`generateMetadata()` tests** — call directly and assert on the returned object (pure function, no rendering needed)
+2. **`generateStaticParams()` tests** — call directly and assert on the returned array (pure function)
+3. **Rendered UI** — test through the child Client Components (`CalculatorShell`, `CalculatorLoader`, etc.) which already have thorough integration tests. Page-level rendering tests focus on structural assertions: which components are present/absent, correct props passed, correct links rendered.
+4. **Avoid deep Server Component rendering** — do NOT attempt to `render()` the full async page component. Instead, assert on the page's exported functions and test the UI through its client boundaries.
 
-- Renders featured/popular calculators
-- Category cards link to correct `/[category]` routes
-- Page has correct metadata (title, description)
-- Calculator links point to valid routes
+This means page test files are thinner (focused on metadata, static params, and structural checks) while the actual UI behavior is covered by the component tests in section 7.
+
+### 8.1 `app/(main)/page.test.tsx` — Home page (~5 tests)
+
+- `generateMetadata()` returns correct title and description
+- Page exports render without crashing (smoke test via shallow render or function call)
+- Category links reference valid categories from the registry
+- Calculator links reference valid slugs from the registry
+- (SearchBar presence deferred — component does not exist yet)
 
 ### 8.2 `app/(main)/[category]/page.test.tsx` — Category page (~8 tests)
 
@@ -401,13 +409,12 @@ Next.js page components are async Server Components (`async function Page({ para
 - Invalid slug returns 404
 - Embed layout does not include navigation or footer components
 
-### 8.6 `app/not-found.test.tsx` — 404 page (~5 tests)
+### 8.6 `app/not-found.test.tsx` — 404 page (~4 tests)
 
 - Renders friendly error message
 - Has a link back to home
 - Popular calculator links render and point to valid routes
 - Popular links reference calculators that exist in the registry (not stale)
-- Page renders without errors
 
 ### 8.7 `app/(main)/privacy/page.test.tsx` — Privacy page (~3 tests)
 
@@ -505,9 +512,9 @@ pnpm add -D vitest @vitejs/plugin-react @vitest/coverage-v8 @vitest/ui \
 |-------|-------|------------|
 | Unit — Calculator logic | 25 | ~200+ |
 | Unit — Utilities | 4 | ~75+ |
-| Integration — Components | 14 | ~115+ |
-| Integration — Pages | 8 | ~50+ |
-| **Total** | **~51** | **~440+** |
+| Integration — Components | 13 | ~105+ |
+| Integration — Pages | 8 | ~45+ |
+| **Total** | **~50** | **~425+** |
 
 ## 14. Deferred (not in scope)
 
