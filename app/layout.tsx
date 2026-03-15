@@ -1,7 +1,4 @@
 import type { Metadata } from "next";
-import { Navbar } from "@/components/layout/Navbar";
-import { Footer } from "@/components/layout/Footer";
-import { CookieConsent } from "@/components/legal/CookieConsent";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -21,17 +18,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="dark">
-      <body>
-        <a href="#main-content" className="skip-link">
-          Skip to calculator
-        </a>
-        <Navbar />
-        <main id="main-content" className="max-w-3xl mx-auto px-4 py-6">
-          {children}
-        </main>
-        <Footer />
-        <CookieConsent />
-      </body>
+      <body>{children}</body>
     </html>
   );
 }
