@@ -36,7 +36,8 @@ calc-hub/
 │   └── helpers/
 │       ├── calculatorTestFactory.ts           # Standard suite generator for any CalculatorConfig
 │       ├── fixtures.ts                        # Reusable input fixtures organized by category
-│       ├── matchers.ts                        # Custom matchers: toBeValidResult(), toBeValidBreakdown()
+│       ├── matchers.ts                        # Custom matcher implementations
+│       ├── setup.ts                           # Vitest setupFile: registers matchers via expect.extend()
 │       └── renderCalculator.ts               # RTL render wrapper with useSearchParams mock
 ├── calculators/
 │   ├── finance/
@@ -136,14 +137,25 @@ export const finance = {
 }
 ```
 
-### 4.3 `matchers.ts`
+### 4.3 `matchers.ts` and `setup.ts`
 
-Custom Vitest matchers for asserting complex shapes in one call:
+**`matchers.ts`** — defines custom matcher functions:
 
 - `toBeValidResult()` — checks the return value is `{ values: Record<string, number | string> }` with at least one key, optional `breakdown` is `BreakdownRow[]`, optional `chartData` is `ChartDataPoint[]`
 - `toBeValidBreakdown()` — checks array of rows with consistent column shape (each row has the same keys)
 
 When `CalculateResult` type changes, update one matcher instead of 25 files.
+
+**`setup.ts`** — the actual setupFiles entry point. This file imports the matchers and registers them at module level:
+
+```ts
+import { expect } from 'vitest'
+import { toBeValidResult, toBeValidBreakdown } from './matchers'
+
+expect.extend({ toBeValidResult, toBeValidBreakdown })
+```
+
+This ensures matchers are available globally in every test file via `expect(result).toBeValidResult()`. The `matchers.ts` file only exports the matcher implementations; `setup.ts` is what wires them into Vitest.
 
 ### 4.4 `renderCalculator.ts`
 
@@ -348,7 +360,7 @@ Each of the 25 calculators gets a co-located `config.test.ts` file with:
 - Handles empty FAQ list
 - Expand/collapse interaction works (if applicable)
 
-## 8. Integration Tests — Pages (8 files, ~50+ tests)
+## 8. Integration Tests — Pages (8 files, ~45+ tests)
 
 ### Testing Strategy for Server Components
 
@@ -379,20 +391,27 @@ This means page test files are thinner (focused on metadata, static params, and 
 - `generateStaticParams()` returns all 5 categories
 - Metadata is category-specific (title, description)
 
-### 8.3 `app/(main)/[category]/[slug]/page.test.tsx` — Calculator page (~10 tests)
+### 8.3 `app/(main)/[category]/[slug]/page.test.tsx` — Calculator page (~8 tests)
 
-- Renders the correct calculator by slug
-- Breadcrumbs show Home > Category > Calculator
-- Related calculators section renders when config has `relatedCalculators`
-- MDX content (formulas, FAQs) renders when present
-- AdSlot renders when cookie consent is given
-  - Test explicitly sets `localStorage.setItem('cookie-consent', 'true')` before render
-  - `afterEach` clears localStorage
-  - Separate test: AdSlot does NOT render without consent
-- Invalid slug returns 404
+Each test below specifies its approach — either testing an exported function directly or relying on client component tests from section 7.
+
+**Direct function tests (no rendering):**
 - `generateStaticParams()` returns all 25 category/slug pairs
-- Metadata is calculator-specific (title, description, keywords, canonical URL)
-- OpenGraph image route exists and returns valid image response
+- `generateMetadata({ params })` returns correct title, description, keywords, canonical URL for a given slug
+- `generateMetadata({ params })` with invalid slug — verify behavior (404 or error)
+
+**Registry/data integrity tests (no rendering):**
+- Every slug from `generateStaticParams()` resolves via `getCalculatorBySlug()`
+- Calculators with `relatedCalculators` reference valid slugs (covered by registry tests, but a cross-check here catches page-level wiring issues)
+
+**Client component rendering (tested in section 7, not duplicated here):**
+- CalculatorShell rendering, validation, URL sync → section 7.1
+- Breadcrumbs, ResultCard, ResultTable, ResultChart → sections 7.4–7.6
+- AdSlot consent gating → section 7.11
+- MDX content (FormulaDisplay, FAQSection) → sections 7.13–7.14
+
+**OpenGraph image:**
+- OG image route function returns a valid `ImageResponse` when called with valid params
 
 ### 8.4 `app/(main)/tools/page.test.tsx` — All calculators page (~4 tests)
 
@@ -467,7 +486,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
-    setupFiles: ['./tests/helpers/matchers.ts'],
+    setupFiles: ['./tests/helpers/setup.ts'],
     include: ['**/*.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',
