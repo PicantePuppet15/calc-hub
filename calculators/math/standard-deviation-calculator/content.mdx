@@ -1,0 +1,29 @@
+## How to Use This Calculator
+
+Enter up to eight numeric **values** in the input fields. Non-zero values are included in the calculation; leave fields at 0 to skip them. The calculator returns the population standard deviation, mean, and variance, along with a breakdown showing each value's deviation from the mean.
+
+## The Formula
+
+<FormulaDisplay formula="σ = √(Σ(xᵢ − μ)² / N)" description="Where σ is the standard deviation, xᵢ is each data value, μ is the mean (average) of all values, and N is the total number of values." />
+
+## What Standard Deviation Tells You
+
+Standard deviation measures how spread out values are from the average. A low standard deviation means values cluster tightly around the mean, while a high standard deviation means they are widely dispersed. It is one of the most commonly used statistics in data analysis, quality control, finance, and scientific research.
+
+## Population vs. Sample Standard Deviation
+
+This calculator computes the **population** standard deviation, which divides by N. If your data represents a sample from a larger population, the sample standard deviation divides by N-1 instead, producing a slightly larger value. Use population standard deviation when you have the complete data set, and sample standard deviation when working with a subset.
+
+## Example
+
+Given the values 10, 20, 30, and 40, the mean is 25. The deviations are -15, -5, 5, and 15, with squared deviations of 225, 25, 25, and 225. The variance is (225 + 25 + 25 + 225) / 4 = 125. The standard deviation is √125 = **11.1803**. This indicates moderate spread around the mean of 25.
+
+## Applications
+
+Standard deviation is used in grading curves to set cutoff points, in finance to measure investment volatility, and in manufacturing to monitor product consistency. A process with a low standard deviation relative to its tolerance is considered highly capable.
+
+<FAQSection faqs={[
+  { question: "What is a good standard deviation?", answer: "There is no universally good value — it depends on context. In manufacturing, lower is better (more consistent). In investing, higher standard deviation means more risk but also more potential return." },
+  { question: "Why are zero values excluded?", answer: "In this calculator, zero is used as a placeholder for empty fields. If you need to include actual zero values in your data set, consider using a dedicated statistical tool." },
+  { question: "What is the relationship between variance and standard deviation?", answer: "Standard deviation is the square root of variance. Variance measures spread in squared units, while standard deviation converts it back to the original unit of measurement, making it easier to interpret." }
+]} />

@@ -1,0 +1,33 @@
+## How to Use This Calculator
+
+Enter your **birth date** (year, month, and day) along with the **current date** to calculate your exact age. The calculator returns your age broken down into years, months, and days, plus the total number of days you have been alive.
+
+## The Formula
+
+<FormulaDisplay formula="Age = Current Date − Birth Date" description="The calculator computes the difference between two dates, accounting for varying month lengths and leap years, to produce an accurate breakdown of years, months, and remaining days." />
+
+## Understanding the Results
+
+The age breakdown table shows your age expressed in several different units:
+
+- **Years** — your age in complete calendar years
+- **Months** — the remaining months beyond the last full year
+- **Days** — the remaining days beyond the last full month
+- **Total Weeks** — your entire age converted to weeks
+- **Total Hours** — your entire age converted to hours
+
+These different perspectives can be useful for milestone celebrations, medical forms, or simply satisfying curiosity about how long you have been alive.
+
+## Example
+
+A person born on January 1, 1990 would be 36 years, 2 months, and 13 days old on March 14, 2026. That translates to roughly 13,222 total days, 1,888 weeks, or 317,328 hours. Each of these figures is derived from the same date difference but expressed in a different time unit.
+
+## Leap Year Considerations
+
+The calculator uses JavaScript's built-in Date object, which correctly handles leap years. February 29 birthdays are accounted for: in non-leap years the calculator treats March 1 as the next valid day. This means your total day count is always accurate regardless of how many leap years fall within your lifespan.
+
+<FAQSection faqs={[
+  { question: "How is age calculated when the birth day hasn't occurred yet this month?", answer: "If the current day is earlier than the birth day, the calculator borrows days from the previous month. For example, if you were born on the 28th and today is the 14th, it subtracts one month and adds the number of days in the previous month." },
+  { question: "Does this calculator account for leap years?", answer: "Yes. The total day count uses precise date arithmetic that includes all leap days between your birth date and the current date." },
+  { question: "Can I calculate the age of someone who hasn't been born yet?", answer: "You can enter a future birth date, but the results will show negative values. The calculator is designed for dates where the birth date is before the current date." }
+]} />

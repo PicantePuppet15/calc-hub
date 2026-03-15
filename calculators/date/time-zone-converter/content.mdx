@@ -1,0 +1,27 @@
+## How to Use This Converter
+
+Enter the **hour** and **minute** in 24-hour format, then select the source and destination UTC offsets. The converter calculates the equivalent time in the target time zone and shows the hour difference between zones.
+
+## The Formula
+
+<FormulaDisplay formula="Converted Hour = Original Hour + (To Offset − From Offset)" description="Add the difference between the two UTC offsets to the original hour. If the result is 24 or more, subtract 24 and add a day. If less than 0, add 24 and subtract a day." />
+
+UTC (Coordinated Universal Time) is the global time standard. Each time zone is expressed as an offset from UTC. For example, New York in winter is UTC-5 and Tokyo is UTC+9. Converting between them means adding or subtracting the difference in offsets.
+
+## Example
+
+To convert **12:00 UTC+0** to **UTC+5**: the difference is +5 hours, so the converted time is **17:00**. This matches the offset for cities like Karachi and Yekaterinburg.
+
+Converting **22:00 UTC+3** to **UTC-5**: the difference is -8 hours, giving 14:00. If the original time were **03:00 UTC+3** going to **UTC-5**, you would get 19:00 of the previous day (-1 day).
+
+## When Time Zone Conversion Matters
+
+Scheduling international meetings, coordinating with remote teams, planning flights, and tracking live events across borders all require time zone math. This converter uses integer UTC offsets from UTC-12 to UTC+14, covering all standard time zones worldwide.
+
+Note that some regions use half-hour or quarter-hour offsets (like India at UTC+5:30 or Nepal at UTC+5:45). This converter handles whole-hour offsets, which cover the majority of world time zones.
+
+<FAQSection faqs={[
+  { question: "What does UTC stand for?", answer: "UTC stands for Coordinated Universal Time. It is the primary time standard by which the world regulates clocks and time zones. It replaced Greenwich Mean Time (GMT) as the reference standard." },
+  { question: "Why does the result sometimes show +1 day or -1 day?", answer: "When the converted hour goes past midnight (24:00) or before midnight (below 0:00), the time rolls into the next or previous calendar day. The converter indicates this with a day shift label." },
+  { question: "Does this account for daylight saving time?", answer: "No. This converter works with fixed UTC offsets. Daylight saving time changes the offset a region uses (e.g., New York switches between UTC-5 and UTC-4). You need to select the correct current offset for your region." }
+]} />

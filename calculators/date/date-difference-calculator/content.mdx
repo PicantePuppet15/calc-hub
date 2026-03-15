@@ -1,0 +1,27 @@
+## How to Use This Calculator
+
+Enter a **start date** and **end date** using the year, month, and day fields. The calculator computes the exact number of days between the two dates, along with the equivalent in weeks and approximate months.
+
+## The Formula
+
+<FormulaDisplay formula="Total Days = |End Date − Start Date|" description="The absolute difference between two dates measured in calendar days, accounting for leap years and varying month lengths." />
+
+The calculator converts each date to a total day count from a reference point by summing all days in prior years (including leap year adjustments) and months. Leap years are determined by the rule: divisible by 4, except centuries unless also divisible by 400.
+
+Weeks are calculated as the integer part of total days divided by 7. Months are approximated using the average days per month across a four-year cycle (365.25 / 12 = 30.4375 days).
+
+## Example
+
+From **January 1, 2024** to **December 31, 2024**: since 2024 is a leap year with 366 days, the difference is **365 days** (the start day is not counted). That equals 52 weeks and approximately 12 months.
+
+For a shorter span, March 1 to March 15 of any year gives exactly **14 days** or 2 weeks.
+
+## Practical Uses
+
+Date difference calculations are essential for project planning, contract durations, age verification, travel itineraries, and billing cycles. This calculator handles edge cases like February 29 in leap years and automatically clamps invalid day values (such as February 30) to the last valid day of the month.
+
+<FAQSection faqs={[
+  { question: "Does this calculator account for leap years?", answer: "Yes. The calculator uses the standard Gregorian leap year rule: a year is a leap year if divisible by 4, except for century years, which must also be divisible by 400." },
+  { question: "How are months calculated?", answer: "Months are approximated by dividing the total days by 30.4375 (the average number of days per month over a four-year cycle). This gives a useful estimate, though calendar months vary in length." },
+  { question: "What happens if I enter an invalid day like February 30?", answer: "The calculator automatically clamps the day to the last valid day of that month. February 30 would be treated as February 28 (or 29 in a leap year)." }
+]} />

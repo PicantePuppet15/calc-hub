@@ -1,0 +1,29 @@
+## How to Use This Calculator
+
+Enter the **target year**, **month**, and **day** to calculate how many days remain from the fixed reference date of January 1, 2025. The calculator also shows the equivalent number of weeks and hours.
+
+## The Formula
+
+<FormulaDisplay formula="Total Days = Target Date − Reference Date (Jan 1, 2025)" description="Both dates are converted to an absolute day count from a common epoch, accounting for leap years and month lengths. The difference gives the total days." />
+
+The week count is the total days divided by 7 (rounded down), and hours are simply total days multiplied by 24. A negative result means the target date falls before the reference date.
+
+## Example
+
+Setting the target to **December 31, 2025** gives **364 days** from January 1, 2025 (since 2025 is not a leap year, the year has 365 days and the difference from day 1 to day 365 is 364). That equals 52 weeks and 8,736 hours.
+
+For a past date like **July 4, 2024**, the result would be negative, showing how many days before the reference that date falls.
+
+## Why a Fixed Reference Date
+
+This calculator uses a fixed reference date (January 1, 2025) rather than the current date so that results are deterministic and consistent. This makes the calculator suitable for static site generation, cached pages, and reproducible calculations. You can mentally adjust the result by comparing the reference date to today.
+
+## Common Uses
+
+Countdown calculations help with event planning, goal tracking, project deadlines, and milestone tracking. Whether you are counting down to a wedding, a product launch, a holiday, or a retirement date, knowing the exact number of days helps with scheduling and preparation.
+
+<FAQSection faqs={[
+  { question: "Why is the reference date fixed at January 1, 2025?", answer: "A fixed reference date ensures the calculator produces the same results regardless of when you visit the page. This is important for consistency and caching. You can subtract the difference between today and the reference date to get a live countdown." },
+  { question: "Can the result be negative?", answer: "Yes. If the target date is before January 1, 2025, the total days will be negative, indicating how far in the past that date is relative to the reference." },
+  { question: "Does this handle leap years?", answer: "Yes. The calculator accounts for leap years when computing day counts. February has 29 days in leap years, and the total days per year adjusts accordingly." }
+]} />

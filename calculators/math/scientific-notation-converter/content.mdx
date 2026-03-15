@@ -1,0 +1,29 @@
+## How to Use This Converter
+
+Enter any number in the **Number** field. The converter instantly displays the number in scientific notation along with its coefficient and exponent. Works with whole numbers, decimals, and negative values.
+
+## The Formula
+
+<FormulaDisplay formula="N = c × 10^e" description="Where c is the coefficient (a number between 1 and 10) and e is the exponent (an integer). The exponent indicates how many places to move the decimal point." />
+
+To convert a number to scientific notation, move the decimal point until you have a value between 1 and 10. The number of places you moved the decimal becomes the exponent. Moving left gives a positive exponent; moving right gives a negative exponent.
+
+## Examples
+
+The number **12345** becomes 1.2345 × 10^4 because you move the decimal four places to the left. The coefficient is 1.2345 and the exponent is 4.
+
+A small number like **0.00067** becomes 6.7 × 10^-4. The decimal moves four places to the right, so the exponent is negative.
+
+For negative numbers, the sign stays with the coefficient. So **-5000** becomes -5 × 10^3.
+
+## Why Scientific Notation Matters
+
+Scientific notation is the standard way to express very large or very small numbers in physics, chemistry, engineering, and computer science. It keeps calculations manageable when dealing with quantities like the speed of light (3 × 10^8 m/s) or the mass of an electron (9.109 × 10^-31 kg). It also reduces the chance of errors when counting zeros in long numbers.
+
+Spreadsheet software, programming languages, and scientific calculators all use variations of this format. Understanding how to read and write scientific notation is a foundational skill across STEM fields.
+
+<FAQSection faqs={[
+  { question: "What is the coefficient in scientific notation?", answer: "The coefficient is the number between 1 (inclusive) and 10 (exclusive) that multiplies the power of 10. For example, in 3.5 × 10^6, the coefficient is 3.5." },
+  { question: "What does a negative exponent mean?", answer: "A negative exponent means the original number is less than 1. The decimal point moves to the left. For example, 10^-3 equals 0.001." },
+  { question: "How is scientific notation used in programming?", answer: "Most programming languages use 'E notation' where 3.5E6 means 3.5 × 10^6. This is the same concept, just a different format for representing the number." }
+]} />
