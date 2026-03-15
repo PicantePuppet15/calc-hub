@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getAllCalculators, getCalculatorBySlug } from "@/lib/registry";
 import { generateWebApplicationJsonLd, generateBreadcrumbJsonLd } from "@/lib/seo";
-import { CalculatorShell } from "@/components/calculator/CalculatorShell";
+import { CalculatorLoader } from "@/components/calculator/CalculatorLoader";
 import { RelatedCalculators } from "@/components/content/RelatedCalculators";
 
 interface PageProps {
@@ -106,7 +106,7 @@ export default async function CalculatorPage({ params }: PageProps) {
 
       {/* Calculator */}
       <Suspense fallback={null}>
-        <CalculatorShell config={config} />
+        <CalculatorLoader slug={config.slug} />
       </Suspense>
 
       {/* MDX Content */}
