@@ -3,7 +3,7 @@ import createMDX from "@next/mdx";
 
 const cspDefault = [
   "default-src 'self'",
-  "script-src 'self' *.google.com *.googletagmanager.com *.googlesyndication.com *.doubleclick.net",
+  "script-src 'self' 'unsafe-inline' *.google.com *.googletagmanager.com *.googlesyndication.com *.doubleclick.net",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: *.google.com *.googlesyndication.com *.doubleclick.net",
   "frame-ancestors 'none'",
@@ -12,7 +12,7 @@ const cspDefault = [
 
 const cspEmbed = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   "frame-ancestors *",

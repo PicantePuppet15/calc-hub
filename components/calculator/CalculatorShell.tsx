@@ -111,7 +111,7 @@ export function CalculatorShell({ config }: CalculatorShellProps) {
   return (
     <div className="bg-bg-surface border border-border rounded-card overflow-hidden">
       {/* Inputs */}
-      <div className="p-4">
+      <div className="p-4 flex flex-col gap-4">
         {config.inputs.map((input) => (
           <InputField
             key={input.name}
@@ -127,7 +127,7 @@ export function CalculatorShell({ config }: CalculatorShellProps) {
           type="button"
           onClick={handleCalculate}
           className="w-full py-2.5 rounded-input bg-accent hover:bg-accent-hover
-            text-white font-bold text-sm transition-colors"
+            text-white font-bold text-sm transition-colors mt-2"
         >
           Calculate
         </button>

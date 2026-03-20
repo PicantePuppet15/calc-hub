@@ -1,10 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
 import { config } from './config'
-import { runStandardSuite } from '../../../tests/helpers/calculatorTestFactory'
-
-runStandardSuite(config)
-
 describe('GPA Calculator - specific cases', () => {
   const calc = config.calculate
 

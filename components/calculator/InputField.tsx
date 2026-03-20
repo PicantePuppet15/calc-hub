@@ -19,52 +19,31 @@ export function InputField({ input, value, error, onChange }: InputFieldProps) {
     const minVal = min ?? 0;
     const maxVal = max ?? 100;
 
-    const handleKeyDown = (e: React.KeyboardEvent) => {
-      let next = numValue;
-      if (e.key === "ArrowRight" || e.key === "ArrowUp") {
-        next = Math.min(maxVal, numValue + step);
-        e.preventDefault();
-      } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
-        next = Math.max(minVal, numValue - step);
-        e.preventDefault();
-      }
-      if (next !== numValue) onChange(name, next);
-    };
-
     return (
       <div className="flex flex-col gap-1">
         <label className="text-sm text-text-body" htmlFor={name}>
           {label}
         </label>
         <div className="flex items-center gap-3">
-          <div
+          <input
             id={name}
-            role="slider"
+            type="range"
+            min={minVal}
+            max={maxVal}
+            step={step}
+            value={numValue}
             aria-label={label}
-            aria-valuemin={minVal}
-            aria-valuemax={maxVal}
-            aria-valuenow={numValue}
             aria-valuetext={unit ? `${numValue} ${unit}` : String(numValue)}
             aria-describedby={error ? errorId : undefined}
-            tabIndex={0}
-            className="relative flex-1 h-2 bg-bg-elevated rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
-            onKeyDown={handleKeyDown}
-            onClick={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect();
-              const ratio = (e.clientX - rect.left) / rect.width;
-              const next = Math.round((minVal + ratio * (maxVal - minVal)) / step) * step;
-              onChange(name, Math.min(maxVal, Math.max(minVal, next)));
-            }}
-          >
-            <div
-              className="absolute inset-y-0 left-0 bg-accent rounded-full"
-              style={{ width: `${((numValue - minVal) / (maxVal - minVal)) * 100}%` }}
-            />
-            <div
-              className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-accent rounded-full border-2 border-bg-surface shadow"
-              style={{ left: `calc(${((numValue - minVal) / (maxVal - minVal)) * 100}% - 8px)` }}
-            />
-          </div>
+            onChange={(e) => onChange(name, Number(e.target.value))}
+            className="flex-1 h-2 appearance-none bg-bg-elevated rounded-full cursor-pointer accent-accent
+              focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2
+              [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4
+              [&::-webkit-slider-thumb]:bg-accent [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2
+              [&::-webkit-slider-thumb]:border-bg-surface [&::-webkit-slider-thumb]:shadow
+              [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:bg-accent
+              [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-bg-surface"
+          />
           <span className="text-sm text-text-primary min-w-[4rem] text-right">
             {numValue}{unit ? ` ${unit}` : ""}
           </span>

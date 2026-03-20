@@ -126,12 +126,13 @@ describe("InputField", () => {
 
   // --- Slider input ---
   describe("Slider input", () => {
-    it("has correct aria attributes", () => {
+    it("renders as native range input with correct attributes", () => {
       render(<InputField input={sliderInput} value={5} onChange={vi.fn()} />);
       const slider = screen.getByRole("slider");
-      expect(slider).toHaveAttribute("aria-valuemin", "0");
-      expect(slider).toHaveAttribute("aria-valuemax", "20");
-      expect(slider).toHaveAttribute("aria-valuenow", "5");
+      expect(slider).toHaveAttribute("min", "0");
+      expect(slider).toHaveAttribute("max", "20");
+      expect(slider).toHaveAttribute("step", "0.5");
+      expect(slider).toHaveValue("5");
     });
 
     it("shows value with unit", () => {
@@ -139,32 +140,18 @@ describe("InputField", () => {
       expect(screen.getByText("5 %")).toBeInTheDocument();
     });
 
-    it("increments on ArrowRight", () => {
+    it("calls onChange on input change", () => {
       const onChange = vi.fn();
       render(<InputField input={sliderInput} value={5} onChange={onChange} />);
-      fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowRight" });
-      expect(onChange).toHaveBeenCalledWith("rate", 5.5);
+      fireEvent.change(screen.getByRole("slider"), { target: { value: "7.5" } });
+      expect(onChange).toHaveBeenCalledWith("rate", 7.5);
     });
 
-    it("decrements on ArrowLeft", () => {
-      const onChange = vi.fn();
-      render(<InputField input={sliderInput} value={5} onChange={onChange} />);
-      fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowLeft" });
-      expect(onChange).toHaveBeenCalledWith("rate", 4.5);
-    });
-
-    it("respects min bound", () => {
-      const onChange = vi.fn();
-      render(<InputField input={sliderInput} value={0} onChange={onChange} />);
-      fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowLeft" });
-      expect(onChange).not.toHaveBeenCalled();
-    });
-
-    it("respects max bound", () => {
-      const onChange = vi.fn();
-      render(<InputField input={sliderInput} value={20} onChange={onChange} />);
-      fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowRight" });
-      expect(onChange).not.toHaveBeenCalled();
+    it("has aria-label and aria-valuetext", () => {
+      render(<InputField input={sliderInput} value={5} onChange={vi.fn()} />);
+      const slider = screen.getByRole("slider");
+      expect(slider).toHaveAttribute("aria-label", "Rate");
+      expect(slider).toHaveAttribute("aria-valuetext", "5 %");
     });
   });
 
